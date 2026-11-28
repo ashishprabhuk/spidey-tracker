@@ -1,138 +1,180 @@
 import { create } from 'zustand';
 import {
-  Signal,
-  SignalCategory,
-  SignalCreateInput,
-  Target,
-  PaniPuriLocation,
-  Activity,
+  Report,
+  ReportCategory,
   TrackerState,
   EventLogItem,
-  DEFAULT_SPIDEY_TARGET,
+  FLAG_HIDE_THRESHOLD,
+  getReportCategory,
 } from '@tn-spider-tracker/shared';
 import { sound } from '../lib/sound';
-import { fetchActiveSignals } from '../services/signals.api';
+import {
+  BoundingBox,
+  ReportVote,
+  castVote,
+  endReport as endReportApi,
+  fetchActiveReports,
+  fetchVoteSummaries,
+  getReportsInBbox,
+  withdrawVote,
+} from '../services/reports.api';
 
-// Get or generate persistent anonymous identity for local session
-const getAnonymousSessionId = (): string => {
-  if (typeof window === 'undefined') return 'anon-session-001';
-  let stored = localStorage.getItem('spidey_signal_anon_id');
-  if (!stored) {
-    stored = `anon-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    localStorage.setItem('spidey_signal_anon_id', stored);
-  }
-  return stored;
-};
+export type ViewMode = 'MAP' | 'LIST';
+
+export interface ReportFilters {
+  categoryFilter: ReportCategory | 'ALL';
+  searchQuery: string;
+}
+
+/**
+ * Single source of truth for which reports are discoverable. Map, list and
+ * radar all read through this so they can never disagree.
+ */
+export function filterReports(reports: Report[], filters: ReportFilters): Report[] {
+  const query = filters.searchQuery.trim().toLowerCase();
+
+  return reports.filter((report) => {
+    if (report.status !== 'ACTIVE') return false;
+
+    // Heavily flagged reports are withheld, but the author still sees their own.
+    if (!report.isOwner && (report.flagCount ?? 0) >= FLAG_HIDE_THRESHOLD) return false;
+
+    if (filters.categoryFilter !== 'ALL' && report.category !== filters.categoryFilter) {
+      return false;
+    }
+
+    if (query) {
+      const category = getReportCategory(report.category);
+      const haystack = [category.label, category.shortLabel, report.description ?? '']
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
+
+    return true;
+  });
+}
 
 interface TrackerStore {
-  // Anonymous Session & Core States
-  anonymousUserId: string;
-  setAnonymousUserId: (id: string) => void;
+  userId: string;
+  setUserId: (id: string) => void;
+
   trackerState: TrackerState;
-  tnMode: boolean;
-  paniPuriMode: boolean;
   crtOverlay: boolean;
   soundEnabled: boolean;
   booted: boolean;
+  viewMode: ViewMode;
+  aboutOpen: boolean;
+  composerOpen: boolean;
+  myReportsOpen: boolean;
+
+  setViewMode: (mode: ViewMode) => void;
+  setAboutOpen: (open: boolean) => void;
+  setComposerOpen: (open: boolean) => void;
+  setMyReportsOpen: (open: boolean) => void;
+  setBooted: (booted: boolean) => void;
+
   userLocation: { lat: number; lng: number };
   locationState: 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable';
   locationAccuracy: number | null;
   requestUserLocation: () => Promise<{ lat: number; lng: number } | null>;
+  setUserLocation: (lat: number, lng: number) => void;
 
-  // Signals Domain State
-  signals: Signal[];
-  selectedSignal: Signal | null;
-  composerOpen: boolean;
-  mySignalsOpen: boolean;
+  reports: Report[];
+  selectedReport: Report | null;
+  isLoading: boolean;
+  loadError: string | null;
   searchQuery: string;
-  categoryFilter: SignalCategory | 'ALL';
-
-  // Legacy & Compatibility Layer
-  selectedTarget: Target | null;
-  selectedPaniPuri: PaniPuriLocation | null;
-  eventLogs: EventLogItem[];
-  paniPuriLocations: PaniPuriLocation[];
-  activities: Activity[];
-  activeFilter: 'ALL' | 'TARGET' | 'PANI_PURI' | 'ACTIVITY';
-
-  // Location Navigation State
+  categoryFilter: ReportCategory | 'ALL';
+  mapBounds: BoundingBox | null;
   navTargetCoords: { lat: number; lng: number } | null;
+
+  setReports: (reports: Report[]) => void;
+  loadReports: () => Promise<void>;
+  loadReportsForBounds: () => Promise<void>;
+  setMapBounds: (bounds: BoundingBox) => void;
   flyToLocation: (coords: { lat: number; lng: number }) => void;
-
-  // Signal Actions
-  setSignals: (signals: Signal[]) => void;
-  loadSignals: () => Promise<void>;
-  createSignal: (input: SignalCreateInput) => Signal;
-  endSignal: (signalId: string) => void;
-  selectSignal: (signal: Signal | null) => void;
-  setComposerOpen: (open: boolean) => void;
-  setMySignalsOpen: (open: boolean) => void;
-  setSearchQuery: (query: string) => void;
-  setCategoryFilter: (category: SignalCategory | 'ALL') => void;
+  selectReport: (report: Report | null) => void;
+  endReport: (reportId: string) => Promise<void>;
   checkExpirations: () => void;
+  upsertReportFromRealtime: (report: Report) => void;
+  voteOnReport: (reportId: string, vote: ReportVote) => Promise<void>;
+  setSearchQuery: (query: string) => void;
+  setCategoryFilter: (category: ReportCategory | 'ALL') => void;
 
-  // General System Actions
-  setBooted: (booted: boolean) => void;
   startScan: () => Promise<void>;
-  toggleTnMode: () => void;
-  togglePaniPuriMode: () => void;
-  selectPaniPuri: (location: PaniPuriLocation | null) => void;
-  selectTarget: (target: Target | null) => void;
   resetTracker: () => void;
   toggleSound: () => void;
   toggleCrt: () => void;
   addLog: (message: string, type?: EventLogItem['type']) => void;
-  setUserLocation: (lat: number, lng: number) => void;
-  setActiveFilter: (filter: 'ALL' | 'TARGET' | 'PANI_PURI' | 'ACTIVITY') => void;
+  eventLogs: EventLogItem[];
 }
 
-const initialAnonId = getAnonymousSessionId();
+/** Attaches ownership and community counts to freshly fetched rows. */
+async function decorate(reports: Report[], userId: string): Promise<Report[]> {
+  const summaries = await fetchVoteSummaries(reports.map((r) => r.id));
+
+  return reports.map((report) => {
+    const summary = summaries.get(report.id);
+    return {
+      ...report,
+      isOwner: !!userId && report.ownerId === userId,
+      confirmCount: summary?.confirmCount ?? 0,
+      flagCount: summary?.flagCount ?? 0,
+      myVote: summary?.myVote ?? null,
+    };
+  });
+}
 
 export const useTrackerStore = create<TrackerStore>((set, get) => ({
-  anonymousUserId: initialAnonId,
-  setAnonymousUserId: (id) => set({ anonymousUserId: id }),
+  userId: '',
+  setUserId: (userId) => {
+    set({ userId });
+    // Ownership depends on the session id, which arrives after the first load.
+    set((state) => ({
+      reports: state.reports.map((r) => ({ ...r, isOwner: r.ownerId === userId })),
+    }));
+  },
+
   trackerState: 'IDLE',
-  tnMode: false,
-  paniPuriMode: false,
   crtOverlay: true,
   soundEnabled: true,
   booted: false,
-  userLocation: { lat: 13.0827, lng: 80.2707 },
+  viewMode: 'MAP',
+  aboutOpen: false,
+  composerOpen: false,
+  myReportsOpen: false,
+
+  setViewMode: (viewMode) => {
+    sound.playClick();
+    set({ viewMode });
+  },
+  setAboutOpen: (aboutOpen) => set({ aboutOpen }),
+  setComposerOpen: (composerOpen) => {
+    sound.playClick();
+    set({ composerOpen });
+  },
+  setMyReportsOpen: (myReportsOpen) => {
+    sound.playClick();
+    set({ myReportsOpen });
+  },
+  setBooted: (booted) => set({ booted }),
+
+  userLocation: { lat: 19.076, lng: 72.8777 },
   locationState: 'idle',
   locationAccuracy: null,
-  navTargetCoords: null,
-
-  flyToLocation: (coords) => {
-    set({ navTargetCoords: coords });
-  },
-
-  setSignals: (signals) => set({ signals }),
-
-  loadSignals: async () => {
-    try {
-      const fetched = await fetchActiveSignals();
-      const currentAnonId = get().anonymousUserId;
-      const formattedSignals: Signal[] = fetched.map((s: any) => ({
-        ...s,
-        isOwner: s.anonymousUserId === currentAnonId,
-      }));
-      set({ signals: formattedSignals });
-      get().addLog(`LOADED ${formattedSignals.length} SIGNALS FROM SUPABASE`, 'info');
-    } catch (err) {
-      console.error('Failed to load signals from Supabase:', err);
-    }
-  },
 
   requestUserLocation: async () => {
     const { addLog } = get();
+
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       set({ locationState: 'unavailable' });
-      addLog('BROWSER GEOLOCATION UNAVAILABLE', 'warn');
+      addLog('LOCATION UNAVAILABLE ON THIS DEVICE', 'warn');
       return null;
     }
 
     set({ locationState: 'requesting' });
-    addLog('LOCATING USER GPS POSITION...', 'info');
+    addLog('REQUESTING LOCATION...', 'info');
 
     return new Promise<{ lat: number; lng: number } | null>((resolve) => {
       navigator.geolocation.getCurrentPosition(
@@ -148,276 +190,270 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
           });
 
           sound.playClick();
-          addLog(`LOCATION ACQUIRED // LAT: ${lat.toFixed(4)}, LNG: ${lng.toFixed(4)} (±${accuracy}m)`, 'success');
+          addLog(`LOCATION SET (±${accuracy}m)`, 'success');
           resolve({ lat, lng });
         },
         (err) => {
           console.warn('Geolocation error:', err.message);
           set({ locationState: 'denied' });
-          addLog('LOCATION ACCESS DENIED // Manual exploration active', 'warn');
+          addLog('LOCATION DENIED — BROWSE THE MAP MANUALLY', 'warn');
           resolve(null);
         },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000,
-        }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
       );
     });
   },
 
-  // Signals Data
-  signals: [],
-  selectedSignal: null,
-  composerOpen: false,
-  mySignalsOpen: false,
+  setUserLocation: (lat, lng) => set({ userLocation: { lat, lng } }),
+
+  reports: [],
+  selectedReport: null,
+  isLoading: false,
+  loadError: null,
   searchQuery: '',
   categoryFilter: 'ALL',
+  mapBounds: null,
+  navTargetCoords: null,
 
-  // Legacy Data
-  selectedTarget: null,
-  selectedPaniPuri: null,
-  eventLogs: [
-    {
-      id: 'log-0',
-      timestamp: new Date().toLocaleTimeString(),
-      message: 'SPIDEY SIGNAL NETWORK v1.0 ONLINE',
-      type: 'system',
-    },
-    {
-      id: 'log-1',
-      timestamp: new Date().toLocaleTimeString(),
-      message: 'SECTOR TAMIL NADU (CHN-07) STANDBY',
-      type: 'info',
-    },
-  ],
-  paniPuriLocations: [],
-  activities: [],
-  activeFilter: 'ALL',
+  setReports: (reports) => set({ reports }),
 
-  addLog: (message, type = 'info') => {
-    const newLog: EventLogItem = {
-      id: `log-${Date.now()}-${Math.random()}`,
-      timestamp: new Date().toLocaleTimeString(),
-      message,
-      type,
-    };
-    set((state) => ({
-      eventLogs: [newLog, ...state.eventLogs].slice(0, 50),
-    }));
-  },
-
-
-  // Signal Domain Actions
-  createSignal: (input) => {
-    const { anonymousUserId, signals, addLog } = get();
-    sound.playTargetLock();
-
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + input.durationMinutes * 60 * 1000);
-
-    const newSignal: Signal = {
-      id: `sig-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      anonymousUserId,
-      title: input.title.trim(),
-      description: input.description?.trim() || null,
-      motto: input.motto?.trim() || null,
-      category: input.category,
-      priority: input.priority,
-      icon: input.icon,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      createdAt: now.toISOString(),
-      expiresAt: expiresAt.toISOString(),
-      status: 'ACTIVE',
-      isOwner: true,
-      isDemo: false,
-    };
-
-    set({
-      signals: [newSignal, ...signals],
-      selectedSignal: newSignal,
-      composerOpen: false,
-    });
-
-    addLog(`COMMUNITY SIGNAL PUBLISHED // ${newSignal.title}`, 'success');
-    return newSignal;
-  },
-
-  endSignal: (signalId) => {
-    const { signals, selectedSignal, addLog } = get();
-    sound.playClick();
-
-    const updated = signals.map((sig) => {
-      if (sig.id === signalId) {
-        return {
-          ...sig,
-          status: 'ENDED' as const,
-          endedAt: new Date().toISOString(),
-        };
-      }
-      return sig;
-    });
-
-    const newSelected = selectedSignal?.id === signalId ? { ...selectedSignal, status: 'ENDED' as const, endedAt: new Date().toISOString() } : selectedSignal;
-
-    set({
-      signals: updated,
-      selectedSignal: newSelected,
-    });
-
-    const targetSig = signals.find((s) => s.id === signalId);
-    addLog(`SIGNAL TERMINATED BY CREATOR // ${targetSig?.title || signalId}`, 'warn');
-  },
-
-  selectSignal: (signal) => {
-    if (signal) sound.playClick();
-    set({ selectedSignal: signal, selectedTarget: null, selectedPaniPuri: null });
-    if (signal) {
-      get().addLog(`SIGNAL INSPECTED // ${signal.title}`, 'info');
+  loadReports: async () => {
+    try {
+      set({ isLoading: true, loadError: null });
+      const fetched = await fetchActiveReports();
+      const decorated = await decorate(fetched, get().userId);
+      set({ reports: decorated, isLoading: false });
+    } catch (err: any) {
+      console.error('Failed to load reports:', err);
+      set({
+        isLoading: false,
+        loadError: err?.message || 'Could not load reports. Check your connection.',
+      });
     }
   },
 
-  setComposerOpen: (composerOpen) => {
-    sound.playClick();
-    set({ composerOpen });
+  loadReportsForBounds: async () => {
+    const bounds = get().mapBounds;
+    if (!bounds) return;
+
+    try {
+      set({ loadError: null });
+      const fetched = await getReportsInBbox(bounds);
+      const decorated = await decorate(fetched, get().userId);
+      set({ reports: decorated });
+    } catch (err: any) {
+      console.error('Failed to load reports for viewport:', err);
+      set({ loadError: err?.message || 'Could not load reports for this area.' });
+    }
   },
 
-  setMySignalsOpen: (mySignalsOpen) => {
-    sound.playClick();
-    set({ mySignalsOpen });
+  setMapBounds: (mapBounds) => set({ mapBounds }),
+
+  flyToLocation: (coords) => set({ navTargetCoords: coords }),
+
+  selectReport: (report) => {
+    if (report) sound.playClick();
+    set({ selectedReport: report });
   },
 
-  setSearchQuery: (searchQuery) => {
-    set({ searchQuery });
+  endReport: async (reportId) => {
+    const { reports, selectedReport, addLog } = get();
+    sound.playClick();
+
+    try {
+      await endReportApi(reportId);
+    } catch (err) {
+      console.error('Failed to remove report:', err);
+      addLog('COULD NOT REMOVE REPORT — TRY AGAIN', 'warn');
+      return;
+    }
+
+    const endedAt = new Date().toISOString();
+    set({
+      reports: reports.map((r) =>
+        r.id === reportId ? { ...r, status: 'ENDED' as const, endedAt } : r
+      ),
+      selectedReport:
+        selectedReport?.id === reportId
+          ? { ...selectedReport, status: 'ENDED' as const, endedAt }
+          : selectedReport,
+    });
+
+    addLog('YOUR REPORT WAS REMOVED', 'warn');
   },
+
+  checkExpirations: () => {
+    const { reports } = get();
+    const now = Date.now();
+
+    let changed = false;
+    const updated = reports.map((report) => {
+      if (report.status === 'ACTIVE' && new Date(report.expiresAt).getTime() <= now) {
+        changed = true;
+        return { ...report, status: 'EXPIRED' as const };
+      }
+      return report;
+    });
+
+    if (changed) set({ reports: updated });
+  },
+
+  upsertReportFromRealtime: (report) => {
+    const { reports, userId, addLog } = get();
+    const decorated = { ...report, isOwner: !!userId && report.ownerId === userId };
+    const existingIndex = reports.findIndex((r) => r.id === report.id);
+
+    if (existingIndex >= 0) {
+      const existing = reports[existingIndex];
+      const next = [...reports];
+      next[existingIndex] = {
+        ...decorated,
+        confirmCount: existing.confirmCount,
+        flagCount: existing.flagCount,
+        myVote: existing.myVote,
+      };
+      set({ reports: next });
+      return;
+    }
+
+    set({ reports: [{ ...decorated, confirmCount: 0, flagCount: 0, myVote: null }, ...reports] });
+
+    if (!decorated.isOwner) {
+      addLog(`NEW REPORT: ${getReportCategory(report.category).label.toUpperCase()}`, 'alert');
+      sound.playScanSweep();
+    }
+  },
+
+  voteOnReport: async (reportId, vote) => {
+    const { reports, selectedReport, addLog } = get();
+    const target = reports.find((r) => r.id === reportId);
+    if (!target) return;
+
+    const isWithdrawing = target.myVote === vote;
+
+    // Optimistic update, reverted if the write fails.
+    const applyVote = (report: Report): Report => {
+      let confirmCount = report.confirmCount ?? 0;
+      let flagCount = report.flagCount ?? 0;
+
+      if (report.myVote === 'CONFIRM') confirmCount -= 1;
+      if (report.myVote === 'FLAG') flagCount -= 1;
+
+      const nextVote = isWithdrawing ? null : vote;
+      if (nextVote === 'CONFIRM') confirmCount += 1;
+      if (nextVote === 'FLAG') flagCount += 1;
+
+      return {
+        ...report,
+        myVote: nextVote,
+        confirmCount: Math.max(0, confirmCount),
+        flagCount: Math.max(0, flagCount),
+      };
+    };
+
+    const previousReports = reports;
+    const previousSelected = selectedReport;
+
+    set({
+      reports: reports.map((r) => (r.id === reportId ? applyVote(r) : r)),
+      selectedReport:
+        selectedReport?.id === reportId ? applyVote(selectedReport) : selectedReport,
+    });
+
+    try {
+      if (isWithdrawing) {
+        await withdrawVote(reportId);
+      } else {
+        await castVote(reportId, vote);
+        sound.playClick();
+        addLog(vote === 'CONFIRM' ? 'YOU CONFIRMED A REPORT' : 'YOU FLAGGED A REPORT', 'info');
+      }
+    } catch (err: any) {
+      set({ reports: previousReports, selectedReport: previousSelected });
+      addLog(err?.message || 'COULD NOT SAVE YOUR FEEDBACK', 'warn');
+    }
+  },
+
+  setSearchQuery: (searchQuery) => set({ searchQuery }),
 
   setCategoryFilter: (categoryFilter) => {
     sound.playClick();
     set({ categoryFilter });
   },
 
-  checkExpirations: () => {
-    const { signals } = get();
-    const now = new Date();
+  eventLogs: [
+    {
+      id: 'log-0',
+      timestamp: new Date().toLocaleTimeString(),
+      message: 'SPIDEYTRACKER ONLINE',
+      type: 'system',
+    },
+    {
+      id: 'log-1',
+      timestamp: new Date().toLocaleTimeString(),
+      message: 'COMMUNITY REPORT NETWORK — INDIA',
+      type: 'info',
+    },
+  ],
 
-    let hasChanges = false;
-    const updated = signals.map((sig) => {
-      if (sig.status === 'ACTIVE' && new Date(sig.expiresAt) <= now) {
-        hasChanges = true;
-        return { ...sig, status: 'EXPIRED' as const };
-      }
-      return sig;
-    });
-
-    if (hasChanges) {
-      set({ signals: updated });
-    }
+  addLog: (message, type = 'info') => {
+    const entry: EventLogItem = {
+      id: `log-${Date.now()}-${Math.random()}`,
+      timestamp: new Date().toLocaleTimeString(),
+      message,
+      type,
+    };
+    set((state) => ({ eventLogs: [entry, ...state.eventLogs].slice(0, 50) }));
   },
-
-  // General System Actions
-  setBooted: (booted) => set({ booted }),
 
   startScan: async () => {
-    const { addLog } = get();
+    const { addLog, loadReportsForBounds, mapBounds, loadReports } = get();
     sound.playScanSweep();
 
-    set({ trackerState: 'SCANNING', selectedSignal: null });
-    addLog('INITIATING TAMIL NADU SECTOR SIGNAL SCAN...', 'info');
+    set({ trackerState: 'SCANNING', selectedReport: null });
+    addLog('SCANNING THIS AREA...', 'info');
 
-    setTimeout(() => {
-      sound.playScanSweep();
-      set({ trackerState: 'SIGNAL_DETECTED' });
-      addLog('7 TEMPORARY COMMUNITY SIGNALS DETECTED IN CHENNAI ZONE', 'warn');
-    }, 1200);
-
-    setTimeout(() => {
-      sound.playTargetLock();
-      const activeSigs = get().signals.filter((s) => s.status === 'ACTIVE');
-      const targetSig = activeSigs[0] || null;
-      set({
-        trackerState: 'TARGET_LOCKED',
-        selectedSignal: targetSig,
-      });
-      if (targetSig) {
-        addLog(`SIGNAL LOCKED // ${targetSig.title}`, 'success');
-      }
-    }, 2400);
-  },
-
-  toggleTnMode: () => {
-    const newMode = !get().tnMode;
-    sound.playTnModeActivate();
-    set({
-      tnMode: newMode,
-      paniPuriMode: newMode ? true : get().paniPuriMode,
-    });
-    get().addLog(
-      newMode ? 'TAMIL NADU MODE ENABLED // REGIONAL SIGNALS ACTIVE' : 'TN MODE DEACTIVATED',
-      newMode ? 'alert' : 'info'
-    );
-  },
-
-  togglePaniPuriMode: () => {
-    const newMode = !get().paniPuriMode;
-    sound.playPaniPuriDetect();
-    set({ paniPuriMode: newMode });
-    get().addLog(
-      newMode ? 'PANI PURI SCANNER ACTIVE // FOOD SIGNALS FILTERED' : 'PANI PURI SCANNER OFF',
-      'info'
-    );
-  },
-
-  selectPaniPuri: (location) => {
-    if (location) sound.playClick();
-    set({ selectedPaniPuri: location, selectedSignal: null });
-    if (location) {
-      get().addLog(`PANI PURI INTEL OPENED // ${location.name}`, 'info');
+    if (mapBounds) {
+      await loadReportsForBounds();
+    } else {
+      await loadReports();
     }
-  },
 
-  selectTarget: (target) => {
-    if (target) sound.playClick();
-    set({ selectedTarget: target, selectedSignal: null });
+    const active = filterReports(get().reports, {
+      categoryFilter: get().categoryFilter,
+      searchQuery: get().searchQuery,
+    });
+
+    sound.playScanSweep();
+    set({ trackerState: active.length > 0 ? 'SIGNAL_DETECTED' : 'IDLE' });
+
+    if (active.length > 0) {
+      addLog(`${active.length} ACTIVE REPORT${active.length > 1 ? 'S' : ''} NEARBY`, 'success');
+    } else {
+      addLog('NO ACTIVE REPORTS IN THIS AREA', 'info');
+    }
   },
 
   resetTracker: () => {
     sound.playClick();
     set({
       trackerState: 'IDLE',
-      selectedSignal: null,
-      selectedTarget: null,
-      selectedPaniPuri: null,
-      tnMode: false,
-      paniPuriMode: false,
+      selectedReport: null,
       searchQuery: '',
       categoryFilter: 'ALL',
     });
-    get().addLog('SPIDEY SIGNAL NETWORK RESET TO STANDBY', 'system');
+    get().addLog('FILTERS CLEARED', 'system');
   },
 
   toggleSound: () => {
-    const newSoundState = !get().soundEnabled;
-    sound.setMuted(!newSoundState);
-    if (newSoundState) sound.playClick();
-    set({ soundEnabled: newSoundState });
-    get().addLog(`AUDIO FEED ${newSoundState ? 'MUTED' : 'UNMUTED'}`, 'system');
+    const next = !get().soundEnabled;
+    sound.setMuted(!next);
+    if (next) sound.playClick();
+    set({ soundEnabled: next });
   },
 
   toggleCrt: () => {
     sound.playClick();
-    const newCrt = !get().crtOverlay;
-    set({ crtOverlay: newCrt });
-    get().addLog(`CRT DISPLAY SCANLINES ${newCrt ? 'ENABLED' : 'DISABLED'}`, 'system');
-  },
-
-  setUserLocation: (lat, lng) => {
-    set({ userLocation: { lat, lng } });
-    get().addLog(`GPS LOCATION UPDATED // LAT: ${lat.toFixed(4)}, LNG: ${lng.toFixed(4)}`, 'info');
-  },
-
-  setActiveFilter: (filter) => {
-    sound.playClick();
-    set({ activeFilter: filter });
+    set({ crtOverlay: !get().crtOverlay });
   },
 }));

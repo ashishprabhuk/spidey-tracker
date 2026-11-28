@@ -37,7 +37,7 @@ export const PwaInstallBanner: React.FC = () => {
   const handleInstallClick = async () => {
     sound.playClick();
     if (!deferredPrompt) {
-      alert('To install Spidey Tracker on mobile: Tap Share in your browser and select "Add to Home Screen".');
+      alert('To install SpideyTracker: tap Share in your browser and choose "Add to Home Screen".');
       return;
     }
 
@@ -57,9 +57,9 @@ export const PwaInstallBanner: React.FC = () => {
       <div className="flex items-center space-x-2">
         <Smartphone className="w-4 h-4 text-[#8DEBFF] animate-bounce" />
         <div>
-          <span className="font-arcade text-[#8DEBFF] font-bold">SPIDEY TRACKER APP READY</span>
+          <span className="font-arcade text-[#8DEBFF] font-bold">INSTALL SPIDEYTRACKER</span>
           <span className="text-[10px] text-[#8BA9B8] hidden sm:inline ml-2">
-            Install standalone app for native mobile experience
+            Add it to your home screen for quicker access
           </span>
         </div>
       </div>

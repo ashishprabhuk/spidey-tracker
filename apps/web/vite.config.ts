@@ -11,9 +11,9 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['favicon.svg', 'pwa-192x192.svg', 'pwa-512x512.svg'],
       manifest: {
-        name: 'SPIDEY TRACKER — Tamil Nadu Command Center',
+        name: 'SpideyTracker — Live Community Reports',
         short_name: 'SpideyTracker',
-        description: 'A cinematic retro-arcade superhero intelligence terminal for Tamil Nadu sector.',
+        description: 'A crowd-sourced live map of temporary road conditions across India.',
         theme_color: '#07111F',
         background_color: '#07111F',
         display: 'standalone',

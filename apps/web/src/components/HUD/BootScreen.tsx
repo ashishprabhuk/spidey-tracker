@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useTrackerStore } from '../../stores/useTrackerStore';
-import { ShieldAlert, Cpu, Radio, MapPin, Play } from 'lucide-react';
+import { Cpu, Radio, MapPin, Play } from 'lucide-react';
 import { sound } from '../../lib/sound';
 
 export const BootScreen: React.FC = () => {
   const { booted, setBooted, addLog } = useTrackerStore();
   const [progress, setProgress] = useState(0);
-  const [bootStep, setBootStep] = useState('CONNECTING SATELLITE LINK...');
+  const [step, setStep] = useState('CONNECTING TO REPORT NETWORK…');
 
   useEffect(() => {
     if (booted) return;
@@ -18,10 +18,10 @@ export const BootScreen: React.FC = () => {
           return 100;
         }
         const next = prev + 5;
-        if (next === 25) setBootStep('INITIALIZING SENSOR ARRAY...');
-        if (next === 55) setBootStep('LOADING TAMIL NADU CARTOGRAPHY...');
-        if (next === 85) setBootStep('ESTABLISHING PANI PURI NETWORK...');
-        if (next === 100) setBootStep('SYSTEM READY.');
+        if (next === 25) setStep('LOADING MAP DATA…');
+        if (next === 55) setStep('FETCHING ACTIVE REPORTS…');
+        if (next === 85) setStep('PREPARING YOUR AREA…');
+        if (next === 100) setStep('READY.');
         return next;
       });
     }, 80);
@@ -31,57 +31,69 @@ export const BootScreen: React.FC = () => {
 
   if (booted) return null;
 
-  const handleLaunch = () => {
+  const launch = () => {
     sound.playTargetLock();
     setBooted(true);
-    addLog('TACTICAL TRACKING TERMINAL LAUNCHED', 'success');
+    addLog('READY — SHOWING REPORTS NEAR YOU', 'success');
   };
 
   return (
     <div
-      onClick={handleLaunch}
+      onClick={launch}
       className="fixed inset-0 z-50 bg-[#040A14] flex flex-col items-center justify-center p-6 text-[#E8F7FF] cursor-pointer select-none"
     >
-      {/* Background Cyber Grid */}
       <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#28A9D6_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
 
-      <div className="max-w-md w-full bg-[#0B1728] border-2 border-[#28A9D6] p-6 rounded-none shadow-[0_0_30px_rgba(40,169,214,0.3)] relative">
+      <div className="max-w-md w-full bg-[#0B1728] border-2 border-[#28A9D6] p-6 shadow-[0_0_30px_rgba(40,169,214,0.3)] relative">
         <div className="flex items-center space-x-3 mb-6 border-b-2 border-[#1C55A0] pb-4">
-          <div className="w-10 h-10 bg-[#EF4B45]/20 border border-[#EF4B45] flex items-center justify-center animate-pulse">
-            <ShieldAlert className="w-6 h-6 text-[#EF4B45]" />
+          <div className="w-10 h-10 bg-[#164B8C] border-2 border-[#28A9D6] flex items-center justify-center">
+            <span className="font-arcade text-base font-bold text-[#8DEBFF]">ST</span>
           </div>
           <div>
             <h1 className="text-xl font-bold font-arcade text-[#8DEBFF] tracking-wider">
-              SPIDEY TRACKER
+              SPIDEYTRACKER
             </h1>
-            <p className="text-xs text-[#8BA9B8] uppercase">Tamil Nadu Intelligence Terminal v2.4</p>
+            <p className="text-xs text-[#8BA9B8] uppercase">
+              Live community reports — India
+            </p>
           </div>
         </div>
 
-        {/* Status Indicators */}
+        <p className="text-[11px] text-[#8BA9B8] mb-5 leading-relaxed font-mono">
+          See what is happening around you right now — traffic, closures, waterlogging and
+          other temporary conditions reported by people nearby. Everything expires on its own.
+        </p>
+
         <div className="grid grid-cols-2 gap-3 mb-6 text-xs font-mono">
           <div className="bg-[#07111F] p-2 border border-[#1C55A0] flex items-center space-x-2">
             <Radio className="w-4 h-4 text-[#8DEBFF] animate-pulse" />
-            <span>SAT LINK: <strong className="text-[#63D47A]">ONLINE</strong></span>
+            <span>
+              NETWORK: <strong className="text-[#63D47A]">ONLINE</strong>
+            </span>
           </div>
           <div className="bg-[#07111F] p-2 border border-[#1C55A0] flex items-center space-x-2">
             <MapPin className="w-4 h-4 text-[#FF9F43]" />
-            <span>SECTOR: <strong className="text-[#8DEBFF]">TN-CHN</strong></span>
+            <span>
+              REGION: <strong className="text-[#8DEBFF]">INDIA</strong>
+            </span>
           </div>
           <div className="bg-[#07111F] p-2 border border-[#1C55A0] flex items-center space-x-2">
             <Cpu className="w-4 h-4 text-[#28A9D6]" />
-            <span>CORE: <strong className="text-[#63D47A]">READY</strong></span>
+            <span>
+              MAP: <strong className="text-[#63D47A]">READY</strong>
+            </span>
           </div>
           <div className="bg-[#07111F] p-2 border border-[#1C55A0] flex items-center space-x-2">
-            <ShieldAlert className="w-4 h-4 text-[#EF4B45]" />
-            <span>TARGET: <strong className="text-[#FF625A]">SPDR-001</strong></span>
+            <span className="w-4 h-4 flex items-center justify-center text-[#63D47A]">◆</span>
+            <span>
+              SIGN-IN: <strong className="text-[#8DEBFF]">NOT NEEDED</strong>
+            </span>
           </div>
         </div>
 
-        {/* Progress Bar */}
         <div className="mb-6">
-          <div className="flex justify-between text-xs mb-2">
-            <span className="text-[#8BA9B8]">{bootStep}</span>
+          <div className="flex justify-between text-xs mb-2 font-mono">
+            <span className="text-[#8BA9B8]">{step}</span>
             <span className="text-[#8DEBFF] font-bold">{progress}%</span>
           </div>
           <div className="w-full h-3 bg-[#07111F] border border-[#28A9D6] p-0.5">
@@ -92,14 +104,18 @@ export const BootScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Launch Button */}
         <button
-          onClick={handleLaunch}
-          className="w-full py-3 bg-[#EF4B45] hover:bg-[#FF625A] text-white font-arcade font-bold tracking-widest text-sm uppercase border-2 border-white flex items-center justify-center space-x-2 shadow-[0_0_15px_rgba(239,75,69,0.7)] transition-all hover:scale-[1.02] active:scale-[0.98]"
+          onClick={launch}
+          className="w-full py-3 bg-[#164B8C] hover:bg-[#1C55A0] text-[#8DEBFF] hover:text-white font-arcade font-bold tracking-widest text-sm uppercase border-2 border-[#28A9D6] flex items-center justify-center space-x-2 shadow-[0_0_15px_rgba(40,169,214,0.5)] transition-all hover:scale-[1.02] active:scale-[0.98]"
         >
           <Play className="w-5 h-5 fill-current" />
-          <span>{progress >= 100 ? 'ENTER COMMAND CENTER' : 'SKIP BOOT & ENTER'}</span>
+          <span>{progress >= 100 ? 'OPEN THE MAP' : 'SKIP & OPEN'}</span>
         </button>
+
+        <p className="text-[9px] text-[#8BA9B8]/70 text-center mt-3 leading-relaxed font-mono">
+          Reports are submitted by the community and are not verified. Not an emergency
+          service — call 112 in an emergency.
+        </p>
       </div>
     </div>
   );

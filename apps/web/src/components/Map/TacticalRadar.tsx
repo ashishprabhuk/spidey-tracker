@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Globe, Target as TargetIcon, Navigation } from 'lucide-react';
-import { useTrackerStore } from '../../stores/useTrackerStore';
+import { Globe, Crosshair, Navigation } from 'lucide-react';
+import { useTrackerStore, filterReports } from '../../stores/useTrackerStore';
+import { getReportCategory } from '@tn-spider-tracker/shared';
 import { sound } from '../../lib/sound';
 
 export type ScopeMode = 'LOCAL' | 'REGIONAL' | 'GLOBAL';
@@ -15,11 +16,11 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
 
   const {
     userLocation,
-    signals,
-    selectedSignal,
+    reports,
+    selectedReport,
     categoryFilter,
     searchQuery,
-    selectSignal,
+    selectReport,
     addLog,
   } = useTrackerStore();
 
@@ -42,15 +43,15 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
     addLog(`RADAR SCOPE SWITCHED // MODE: ${scopeConfig[nextScope].rangeText}`, 'system');
   };
 
-  const handleRecenterTargetOrUser = () => {
-    if (selectedSignal) {
+  const handleRecenter = () => {
+    if (selectedReport) {
       sound.playTargetLock();
-      onRecenter?.({ lat: selectedSignal.latitude, lng: selectedSignal.longitude }, 15);
-      addLog(`RADAR RE-CENTERED ON SIGNAL // ${selectedSignal.title}`, 'info');
+      onRecenter?.({ lat: selectedReport.latitude, lng: selectedReport.longitude }, 15);
+      addLog('CENTRED ON SELECTED REPORT', 'info');
     } else {
       sound.playClick();
       onRecenter?.({ lat: userLocation.lat, lng: userLocation.lng }, 13);
-      addLog('RADAR RE-CENTERED ON USER GPS', 'info');
+      addLog('CENTRED ON YOUR LOCATION', 'info');
     }
   };
 
@@ -79,7 +80,7 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
     return { x: px, y: py, distRatio, distanceKm, isOut: rawDistDeg > currentScope.radiusDeg };
   };
 
-  // Build octagonal spider-web ring paths
+  // Concentric octagonal range rings
   const getOctagonPoints = (radius: number) => {
     const points: string[] = [];
     for (let i = 0; i < 8; i++) {
@@ -91,20 +92,11 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
     return points.join(' ');
   };
 
-  // Filter active community signals for radar rendering
-  const activeSignals = signals.filter((sig) => {
-    if (sig.status !== 'ACTIVE') return false;
-    if (categoryFilter !== 'ALL' && sig.category !== categoryFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      if (!sig.title.toLowerCase().includes(q) && !sig.category.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
+  const visibleReports = filterReports(reports, { categoryFilter, searchQuery });
 
-  const signalProjs = activeSignals.map((sig) => ({
-    sig,
-    proj: projectCoords(sig.latitude, sig.longitude),
+  const reportProjections = visibleReports.map((report) => ({
+    report,
+    proj: projectCoords(report.latitude, report.longitude),
   }));
 
   const userProj = projectCoords(userLocation.lat, userLocation.lng);
@@ -193,45 +185,45 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
             />
           </g>
 
-          {/* Community Signal Dots Layer */}
-          {signalProjs.map(({ sig, proj }) => {
-            const isHigh = sig.priority === 'HIGH';
-            const isMedium = sig.priority === 'MEDIUM';
-            const dotColor = isHigh ? '#EF4B45' : isMedium ? '#FF9F43' : '#8DEBFF';
-            const isSelected = selectedSignal?.id === sig.id;
+          {/* Report dots */}
+          {reportProjections.map(({ report, proj }) => {
+            const category = getReportCategory(report.category);
+            const isSevere = report.severity === 'HIGH';
+            const isSelected = selectedReport?.id === report.id;
 
             return (
               <g
-                key={sig.id}
-                onClick={() => selectSignal(sig)}
+                key={report.id}
+                onClick={() => selectReport(report)}
                 onMouseEnter={() =>
                   setHoveredItem({
-                    id: sig.id,
-                    name: sig.title,
-                    type: `Signal: ${sig.category}`,
+                    id: report.id,
+                    name: category.label,
+                    type: category.shortLabel,
                     distanceKm: proj.distanceKm,
                   })
                 }
                 onMouseLeave={() => setHoveredItem(null)}
-                className="cursor-pointer group/dot"
+                className="cursor-pointer"
               >
-                {/* Outer Reticle Ring for High Priority / Selected */}
-                {(isHigh || isSelected) && (
+                {(isSevere || isSelected) && (
                   <circle
                     cx={proj.x}
                     cy={proj.y}
                     r={isSelected ? '7' : '5.5'}
-                    className="fill-none stroke-[#EF4B45] animate-target-pulse"
+                    fill="none"
+                    stroke={category.color}
                     strokeWidth="1"
                     strokeDasharray="2 1"
+                    className="animate-target-pulse"
                   />
                 )}
                 <circle
                   cx={proj.x}
                   cy={proj.y}
                   r="3.5"
-                  fill={dotColor}
-                  className="stroke-[#07111F] transition-all group-hover/dot:r-5"
+                  fill={category.color}
+                  stroke="#07111F"
                   strokeWidth="1"
                 />
               </g>
@@ -243,8 +235,8 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
             onMouseEnter={() =>
               setHoveredItem({
                 id: 'user-gps',
-                name: 'YOUR POSITION',
-                type: 'GPS LINK ACTIVE',
+                name: 'YOU ARE HERE',
+                type: 'Your location',
                 distanceKm: 0,
               })
             }
@@ -281,17 +273,21 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({ onRecenter }) => {
           </span>
         </button>
 
-        {/* Target / Recenter Button */}
+        {/* Recentre */}
         <button
-          onClick={handleRecenterTargetOrUser}
+          onClick={handleRecenter}
           className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border active:scale-95 transition-all flex items-center justify-center shadow-lg ${
-            selectedSignal
-              ? 'bg-[#EF4B45]/20 border-[#EF4B45] text-[#FF625A] hover:bg-[#EF4B45] hover:text-white shadow-[0_0_10px_rgba(239,75,69,0.5)] animate-pulse'
+            selectedReport
+              ? 'bg-[#EF4B45]/20 border-[#EF4B45] text-[#FF625A] hover:bg-[#EF4B45] hover:text-white shadow-[0_0_10px_rgba(239,75,69,0.5)]'
               : 'bg-[#0D2235]/90 border-[#28A9D6] text-[#8DEBFF] hover:bg-[#1C55A0] hover:border-[#8DEBFF]'
           }`}
-          title={selectedSignal ? `Recenter on Signal ${selectedSignal.title}` : 'Recenter on User GPS'}
+          title={selectedReport ? 'Centre on selected report' : 'Centre on your location'}
         >
-          {selectedSignal ? <TargetIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Navigation className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
+          {selectedReport ? (
+            <Crosshair className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          ) : (
+            <Navigation className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          )}
         </button>
       </div>
     </div>
