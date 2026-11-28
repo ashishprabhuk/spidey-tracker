@@ -67,12 +67,25 @@ interface TrackerStore {
   aboutOpen: boolean;
   composerOpen: boolean;
   myReportsOpen: boolean;
+  legendOpen: boolean;
+
+  /** True while the user is picking a spot on the map for a new report. */
+  placingReport: boolean;
+  /** Location chosen during placement mode, handed to the composer. */
+  pendingCoords: { lat: number; lng: number } | null;
+  /** Transient console banner, mirroring the reference notification strip. */
+  banner: { text: string; tone: 'orange' | 'green' | 'red' | 'cyan' } | null;
 
   setViewMode: (mode: ViewMode) => void;
   setAboutOpen: (open: boolean) => void;
   setComposerOpen: (open: boolean) => void;
   setMyReportsOpen: (open: boolean) => void;
   setBooted: (booted: boolean) => void;
+  setPlacingReport: (placing: boolean) => void;
+  setPendingCoords: (coords: { lat: number; lng: number } | null) => void;
+  showBanner: (text: string, tone?: 'orange' | 'green' | 'red' | 'cyan') => void;
+  dismissBanner: () => void;
+  beginReportPlacement: () => void;
 
   userLocation: { lat: number; lng: number };
   locationState: 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable';
@@ -144,21 +157,42 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
   aboutOpen: false,
   composerOpen: false,
   myReportsOpen: false,
+  legendOpen: false,
+  placingReport: false,
+  pendingCoords: null,
+  banner: null,
 
   setViewMode: (viewMode) => {
     sound.playClick();
-    set({ viewMode });
+    set({ viewMode, placingReport: false });
   },
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),
   setComposerOpen: (composerOpen) => {
     sound.playClick();
-    set({ composerOpen });
+    set({ composerOpen, placingReport: composerOpen ? false : get().placingReport });
   },
   setMyReportsOpen: (myReportsOpen) => {
     sound.playClick();
     set({ myReportsOpen });
   },
   setBooted: (booted) => set({ booted }),
+
+  setPlacingReport: (placingReport) => set({ placingReport }),
+  setPendingCoords: (pendingCoords) => set({ pendingCoords }),
+
+  showBanner: (text, tone = 'orange') => set({ banner: { text, tone } }),
+  dismissBanner: () => set({ banner: null }),
+
+  beginReportPlacement: () => {
+    sound.playClick();
+    set({
+      placingReport: true,
+      viewMode: 'MAP',
+      selectedReport: null,
+      pendingCoords: null,
+      banner: { text: 'Pick the spot on the map', tone: 'orange' },
+    });
+  },
 
   userLocation: { lat: 19.076, lng: 72.8777 },
   locationState: 'idle',
@@ -319,7 +353,9 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
     set({ reports: [{ ...decorated, confirmCount: 0, flagCount: 0, myVote: null }, ...reports] });
 
     if (!decorated.isOwner) {
-      addLog(`NEW REPORT: ${getReportCategory(report.category).label.toUpperCase()}`, 'alert');
+      const label = getReportCategory(report.category).label;
+      addLog(`NEW REPORT: ${label.toUpperCase()}`, 'alert');
+      set({ banner: { text: `New report: ${label}`, tone: 'cyan' } });
       sound.playScanSweep();
     }
   },

@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd packages/shared && npx tsc && cd ../../apps/web && npx vite build",
+  "buildCommand": "cd packages/shared && npx tsc -p tsconfig.build.json && cd ../../apps/web && npx vite build",
   "outputDirectory": "apps/web/dist",
   "installCommand": "pnpm install",
   "framework": "vite",

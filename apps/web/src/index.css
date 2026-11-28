@@ -2,106 +2,273 @@
 @tailwind components;
 @tailwind utilities;
 
-/* CRT Screen Effect */
+/* ===========================================================================
+   SpideyTracker pixel-art design system
+   Chunky stepped borders are built from hard box-shadows (no blur, no radius)
+   so every edge lands on a whole pixel.
+   =========================================================================== */
+
+:root {
+  --px-void: #050b1b;
+  --px-map: #10265a;
+  --px-navy: #173c78;
+  --px-blue: #247dd8;
+  --px-cyan: #49c7f2;
+  --px-ice: #8be5f5;
+  --px-green: #58b77b;
+  --px-mint: #9ad5a3;
+  --px-red: #f04e49;
+  --px-coral: #ffc4be;
+  --px-orange: #ffac43;
+  --px-cream: #fff1cf;
+  --px-ink: #171914;
+  --px-panel: #0e1e46;
+  --px-panel-alt: #143067;
+  --px-unit: 4px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--px-void);
+}
+
+/* Never smooth pixel assets. */
+img,
+canvas,
+svg.pixel-art {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* Pixel fonts render blurry with antialiasing on. */
+.font-pixel,
+.font-arcade {
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0.02em;
+}
+
+/* ---------------------------------------------------------------------------
+   Panels
+   --------------------------------------------------------------------------- */
+
+/* Outlined pixel panel: black outline, coloured inner edge, notched corners. */
+.px-panel {
+  position: relative;
+  background: var(--px-panel);
+  border: 0;
+  box-shadow:
+    0 -4px 0 0 var(--px-cyan),
+    0 4px 0 0 var(--px-cyan),
+    -4px 0 0 0 var(--px-cyan),
+    4px 0 0 0 var(--px-cyan),
+    0 -8px 0 0 var(--px-ink),
+    0 8px 0 0 var(--px-ink),
+    -8px 0 0 0 var(--px-ink),
+    8px 0 0 0 var(--px-ink);
+}
+
+.px-panel-solid {
+  position: relative;
+  background: var(--px-panel);
+  box-shadow:
+    inset 0 0 0 4px var(--px-ink),
+    inset 0 0 0 8px var(--px-cyan);
+}
+
+/* Lightweight inset well, used for list rows and readouts. */
+.px-well {
+  background: var(--px-void);
+  box-shadow: inset 0 0 0 2px var(--px-ink), inset 0 0 0 4px rgba(73, 199, 242, 0.25);
+}
+
+/* The console bezel that frames the whole app. */
+.px-bezel {
+  background: var(--px-navy);
+  box-shadow:
+    inset 0 0 0 4px var(--px-ink),
+    inset 0 0 0 8px var(--px-cyan),
+    inset 0 0 0 12px var(--px-navy);
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons
+   --------------------------------------------------------------------------- */
+
+.px-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  color: var(--px-ink);
+  background: var(--px-cyan);
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 8px 10px;
+  box-shadow:
+    inset -4px -4px 0 0 rgba(0, 0, 0, 0.32),
+    inset 4px 4px 0 0 rgba(255, 255, 255, 0.38),
+    0 0 0 4px var(--px-ink);
+  transition: transform 60ms steps(2, end);
+}
+
+.px-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 4px 4px 0 0 rgba(0, 0, 0, 0.32),
+    inset -4px -4px 0 0 rgba(255, 255, 255, 0.22),
+    0 0 0 4px var(--px-ink);
+}
+
+.px-btn:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.4) brightness(0.75);
+}
+
+.px-btn:focus-visible {
+  outline: 4px solid var(--px-cream);
+  outline-offset: 2px;
+}
+
+.px-btn-green { background: var(--px-green); }
+.px-btn-orange { background: var(--px-orange); }
+.px-btn-red { background: var(--px-red); }
+.px-btn-cyan { background: var(--px-cyan); }
+.px-btn-cream { background: var(--px-cream); }
+
+/* Unselected console key. */
+.px-btn-ghost {
+  background: var(--px-panel-alt);
+  color: var(--px-ice);
+  box-shadow:
+    inset -4px -4px 0 0 rgba(0, 0, 0, 0.4),
+    inset 4px 4px 0 0 rgba(255, 255, 255, 0.12),
+    0 0 0 4px var(--px-ink);
+}
+
+/* ---------------------------------------------------------------------------
+   Badges, chips and readouts
+   --------------------------------------------------------------------------- */
+
+.px-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  line-height: 1;
+  color: var(--px-ink);
+  box-shadow: 0 0 0 3px var(--px-ink);
+}
+
+/* Green LCD-style numeric readout. */
+.px-lcd {
+  background: #0d3b22;
+  color: var(--px-mint);
+  padding: 4px 8px;
+  letter-spacing: 0.18em;
+  box-shadow: inset 0 0 0 3px var(--px-ink), 0 0 0 3px #2c6b45;
+}
+
+/* ---------------------------------------------------------------------------
+   Map surface
+   --------------------------------------------------------------------------- */
+
+.px-map-surface .maplibregl-canvas {
+  image-rendering: auto;
+}
+
+/* Low-resolution dot grid laid over the map to sell the pixel look without
+   harming legibility of the real geography underneath. */
+.px-map-grid {
+  background-image: radial-gradient(rgba(73, 199, 242, 0.14) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.px-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.18) 2px,
+    rgba(0, 0, 0, 0.18) 4px
+  );
+}
+
+/* Legacy CRT overlay, still toggleable from the HUD. */
 .crt-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   pointer-events: none;
   z-index: 9999;
-  background: linear-gradient(
-    rgba(18, 16, 16, 0) 50%, 
-    rgba(0, 0, 0, 0.25) 50%
-  ), linear-gradient(
-    90deg,
-    rgba(255, 0, 0, 0.03),
-    rgba(0, 255, 0, 0.01),
-    rgba(0, 0, 255, 0.03)
-  );
+  background:
+    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+    linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
   background-size: 100% 3px, 6px 100%;
-  opacity: 0.75;
+  opacity: 0.6;
 }
 
-/* Custom Pixel/Cyber Box Borders */
-.cyber-border {
-  border: 2px solid #28A9D6;
-  box-shadow: inset 0 0 10px rgba(40, 169, 214, 0.2), 0 0 10px rgba(40, 169, 214, 0.3);
-  position: relative;
+/* ---------------------------------------------------------------------------
+   Markers
+   --------------------------------------------------------------------------- */
+
+.px-marker {
+  cursor: pointer;
+  transform-origin: center bottom;
 }
 
-.cyber-border-red {
-  border: 2px solid #EF4B45;
-  box-shadow: inset 0 0 10px rgba(239, 75, 69, 0.2), 0 0 12px rgba(239, 75, 69, 0.4);
+.px-marker-new {
+  animation: pixelPop 320ms steps(4, end) 1;
 }
 
-.cyber-border-yellow {
-  border: 2px solid #FF9F43;
-  box-shadow: inset 0 0 10px rgba(255, 159, 67, 0.2), 0 0 12px rgba(255, 159, 67, 0.4);
-}
-
-/* Tactical Corner Accents */
-.cyber-box {
-  position: relative;
-  background: #0B1728;
-}
-
-.cyber-box::before {
-  content: '';
+.px-marker-ring {
   position: absolute;
-  top: -2px;
-  left: -2px;
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid #8DEBFF;
-  border-left: 2px solid #8DEBFF;
+  inset: 0;
+  border: 3px solid currentColor;
+  animation: pixelRing 1.6s steps(6, end) infinite;
 }
 
-.cyber-box::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  right: -2px;
-  width: 8px;
-  height: 8px;
-  border-bottom: 2px solid #8DEBFF;
-  border-right: 2px solid #8DEBFF;
+@keyframes pixelPop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
 }
 
-/* Scanning Reticle pulse */
+@keyframes pixelRing {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes pixelBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+.animate-pixel-blink {
+  animation: pixelBlink 1.2s steps(2, end) infinite;
+}
+
+/* Retained by the radar widget. */
 @keyframes targetPulse {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.7;
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.9);
-    opacity: 0.7;
-  }
+  0% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.7; }
 }
 
 .animate-target-pulse {
   animation: targetPulse 1.8s ease-in-out infinite;
 }
 
-/* Radar Sweep Line Animation */
 @keyframes radarSweep {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.radar-sweep-line {
-  transform-origin: center;
-  animation: radarSweep 4s linear infinite;
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .animate-radar-sweep {
@@ -109,26 +276,62 @@
   animation: radarSweep 4s linear infinite;
 }
 
+/* ---------------------------------------------------------------------------
+   Scrollbars
+   --------------------------------------------------------------------------- */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--px-void);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--px-navy);
+  border: 2px solid var(--px-void);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--px-blue);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Accessibility
+   --------------------------------------------------------------------------- */
+
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
   .animate-radar-sweep,
-  .radar-sweep-line,
-  .animate-target-pulse {
+  .animate-target-pulse,
+  .animate-pixel-blink,
+  .px-marker-ring,
+  .px-marker-new {
     animation: none !important;
   }
 }
 
-/* Custom Scrollbar for Event Log */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #07111F;
-}
-::-webkit-scrollbar-thumb {
-  background: #1C55A0;
-  border-radius: 2px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #28A9D6;
+.px-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

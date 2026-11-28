@@ -1,12 +1,13 @@
 import React from 'react';
-import { Search, X, MapPin } from 'lucide-react';
 import { useTrackerStore } from '../../stores/useTrackerStore';
 import { REPORT_CATEGORIES } from '@tn-spider-tracker/shared';
 import { sound } from '../../lib/sound';
+import { PIXEL } from '../../lib/pixelArt';
+import { PixelGlyph } from '../pixel';
 
 /**
- * Offline gazetteer of common Indian destinations. Keeps location search working
- * without sending the user's query to a third-party geocoder.
+ * Offline gazetteer of common Indian destinations, so location search never
+ * sends the user's query to a third-party geocoder.
  */
 const PLACES: Record<string, { lat: number; lng: number }> = {
   chennai: { lat: 13.0827, lng: 80.2707 },
@@ -65,6 +66,7 @@ export const SearchBar: React.FC = () => {
     setCategoryFilter,
     addLog,
     flyToLocation,
+    showBanner,
   } = useTrackerStore();
 
   const runSearch = () => {
@@ -73,7 +75,7 @@ export const SearchBar: React.FC = () => {
 
     sound.playClick();
 
-    // Prefer the longest matching place name so "new delhi" beats "delhi".
+    // Longest match wins so "new delhi" beats "delhi".
     const match = Object.keys(PLACES)
       .filter((key) => query.includes(key))
       .sort((a, b) => b.length - a.length)[0];
@@ -82,51 +84,60 @@ export const SearchBar: React.FC = () => {
       flyToLocation(PLACES[match]);
       addLog(`MOVED TO ${match.toUpperCase()}`, 'info');
     } else {
-      addLog(`FILTERING BY "${searchQuery.trim()}"`, 'info');
+      showBanner(`Filtering by "${searchQuery.trim()}"`, 'cyan');
     }
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col space-y-2 pointer-events-auto">
-      <div className="relative flex items-center bg-[#07111F]/90 backdrop-blur-md border-2 border-[#28A9D6] p-1.5 shadow-[0_0_20px_rgba(40,169,214,0.3)]">
-        <Search className="w-4 h-4 text-[#8DEBFF] ml-2 mr-2 flex-shrink-0" />
+    <div className="w-full max-w-xl flex flex-col gap-1.5 pointer-events-auto">
+      {/* Search field */}
+      <div
+        className="flex items-center gap-1 p-1"
+        style={{ background: PIXEL.void, boxShadow: `0 0 0 4px ${PIXEL.ink}` }}
+      >
+        <label htmlFor="place-search" className="px-sr-only">
+          Search a city or area
+        </label>
         <input
+          id="place-search"
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && runSearch()}
-          placeholder="Search a city or area, or filter reports…"
-          className="w-full bg-transparent text-[#E8F7FF] placeholder-[#8BA9B8] text-xs font-mono outline-none px-1"
+          placeholder="SEARCH A CITY OR AREA"
+          className="w-full bg-transparent font-pixel text-[8px] outline-none px-2 py-2 placeholder:opacity-50"
+          style={{ color: PIXEL.ice }}
         />
         {searchQuery && (
           <button
+            type="button"
             onClick={() => setSearchQuery('')}
-            className="p-1 text-[#8BA9B8] hover:text-white mr-1"
-            title="Clear"
+            aria-label="Clear search"
+            className="px-btn px-btn-ghost font-pixel text-[8px] px-2 py-1.5"
           >
-            <X className="w-3.5 h-3.5" />
+            X
           </button>
         )}
         <button
+          type="button"
           onClick={runSearch}
-          className="bg-[#164B8C] hover:bg-[#1C55A0] text-[#8DEBFF] border border-[#28A9D6] px-2 py-1 text-[10px] font-arcade uppercase font-bold flex items-center space-x-1"
+          className="px-btn px-btn-orange font-pixel text-[8px] px-2.5 py-1.5"
         >
-          <MapPin className="w-3 h-3 text-[#FF9F43]" />
-          <span>GO</span>
+          GO
         </button>
       </div>
 
       {/* Category filters */}
-      <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
         <button
+          type="button"
           onClick={() => setCategoryFilter('ALL')}
-          className={`px-2 py-1 text-[10px] font-arcade uppercase font-bold whitespace-nowrap border transition-all ${
-            categoryFilter === 'ALL'
-              ? 'bg-[#1C55A0] text-[#8DEBFF] border-[#8DEBFF]'
-              : 'bg-[#07111F]/80 text-[#8BA9B8] border-[#1C55A0]/60 hover:border-[#28A9D6]'
+          aria-pressed={categoryFilter === 'ALL'}
+          className={`px-btn font-pixel text-[7px] px-2 py-1.5 whitespace-nowrap ${
+            categoryFilter === 'ALL' ? 'px-btn-cream' : 'px-btn-ghost'
           }`}
         >
-          All
+          ALL
         </button>
 
         {REPORT_CATEGORIES.map((cat) => {
@@ -134,16 +145,22 @@ export const SearchBar: React.FC = () => {
           return (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className="px-2 py-1 text-[10px] font-arcade uppercase font-bold whitespace-nowrap border flex items-center space-x-1 transition-all"
+              aria-pressed={selected}
+              title={cat.label}
+              className="px-btn font-pixel text-[7px] px-2 py-1.5 whitespace-nowrap gap-1.5"
               style={{
-                borderColor: selected ? cat.color : '#1C55A060',
-                backgroundColor: selected ? `${cat.color}26` : 'rgba(7,17,31,0.8)',
-                color: selected ? cat.color : '#8BA9B8',
+                background: selected ? cat.color : '#143067',
+                color: selected ? PIXEL.ink : PIXEL.ice,
               }}
             >
-              <span>{cat.icon}</span>
-              <span>{cat.shortLabel}</span>
+              <PixelGlyph
+                categoryId={cat.id}
+                color={selected ? PIXEL.ink : cat.color}
+                size={12}
+              />
+              {cat.shortLabel.toUpperCase()}
             </button>
           );
         })}

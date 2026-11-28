@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useTrackerStore } from '../../stores/useTrackerStore';
-import { MapPin, X, AlertTriangle, Trash2, Flag, ThumbsUp, Clock } from 'lucide-react';
 import {
   REPORT_SEVERITIES,
   formatRemaining,
@@ -10,12 +9,15 @@ import {
   remainingPercent,
 } from '@tn-spider-tracker/shared';
 import { areVotesAvailable } from '../../services/reports.api';
+import { PIXEL } from '../../lib/pixelArt';
+import { markerStyleFor } from '../../lib/markerState';
+import { PixelBadge, PixelButton, PixelMarker, PixelPanelHeader } from '../pixel';
 
-export const ReportDetailPanel: React.FC = () => {
+export const ReportDetailPanel: React.FC<{ embedded?: boolean }> = ({ embedded }) => {
   const { selectedReport, selectReport, endReport, voteOnReport, userLocation } =
     useTrackerStore();
 
-  // Re-render on a timer so relative times stay accurate.
+  // Keeps relative timestamps honest without a full re-render loop.
   const [, setTick] = useState(0);
   useEffect(() => {
     const interval = setInterval(() => setTick((t) => t + 1), 15000);
@@ -26,186 +28,179 @@ export const ReportDetailPanel: React.FC = () => {
 
   const report = selectedReport;
   const category = getReportCategory(report.category);
+  const state = markerStyleFor(report);
   const severity = REPORT_SEVERITIES.find((s) => s.id === report.severity);
 
   const isInactive = report.status !== 'ACTIVE';
-  const expiringSoon = isExpiringSoon(report.expiresAt);
+  const soon = isExpiringSoon(report.expiresAt);
   const percent = remainingPercent(report.createdAt, report.expiresAt);
 
   const dLat = (report.latitude - userLocation.lat) * 111;
   const dLng =
     (report.longitude - userLocation.lng) * 111 * Math.cos(userLocation.lat * (Math.PI / 180));
   const distKm = Math.sqrt(dLat * dLat + dLng * dLng);
-  const distanceLabel =
-    distKm < 1 ? `${Math.round(distKm * 1000)} m away` : `${distKm.toFixed(1)} km away`;
+  const distance = distKm < 1 ? `${Math.round(distKm * 1000)} M AWAY` : `${distKm.toFixed(1)} KM AWAY`;
 
   const confirmCount = report.confirmCount ?? 0;
   const flagCount = report.flagCount ?? 0;
-  const showVoting = areVotesAvailable() && !report.isOwner && !isInactive;
+  const canVote = areVotesAvailable() && !report.isOwner && !isInactive;
 
-  const handleRemove = () => {
-    if (
-      confirm('Remove this report?\n\nIt will disappear from the map for everyone right away.')
-    ) {
+  const remove = () => {
+    if (confirm('Remove this report?\n\nIt disappears from the map for everyone right away.')) {
       endReport(report.id);
     }
   };
 
-  return (
-    <div className="w-80 bg-[#0B1728]/95 backdrop-blur-md border-2 border-[#28A9D6] p-4 text-[#E8F7FF] shadow-[0_0_30px_rgba(40,169,214,0.4)] font-mono select-none pointer-events-auto">
-      {/* Header */}
-      <div className="flex items-start justify-between border-b border-[#1C55A0] pb-2 mb-3">
-        <div className="flex items-center space-x-2">
-          <span className="text-2xl leading-none">{category.icon}</span>
-          <div>
-            <h3
-              className="text-sm font-arcade font-bold leading-tight"
-              style={{ color: category.color }}
-            >
-              {category.label}
-            </h3>
-            <span className="text-[10px] text-[#8BA9B8]">
-              {formatReportedAgo(report.createdAt)}
-            </span>
-          </div>
+  const body = (
+    <div className="space-y-2.5">
+      {/* Identity */}
+      <div className="flex items-start gap-2.5">
+        <PixelMarker
+          categoryId={category.id}
+          body={state.body}
+          highlight={state.highlight}
+          size={40}
+          className="flex-shrink-0"
+        />
+        <div className="min-w-0">
+          <h3 className="font-pixel text-[10px] leading-snug" style={{ color: state.body }}>
+            {category.label}
+          </h3>
+          <p className="font-mono text-[10px] mt-1" style={{ color: '#8BA9C4' }}>
+            {category.summary}
+          </p>
         </div>
-        <button
-          onClick={() => selectReport(null)}
-          className="p-1 text-[#8BA9B8] hover:text-white border border-transparent hover:border-[#1C55A0]"
-        >
-          <X className="w-4 h-4" />
-        </button>
       </div>
 
-      <p className="text-[11px] text-[#8BA9B8] mb-3">{category.summary}</p>
-
-      {/* Badges */}
-      <div className="flex items-center flex-wrap gap-2 mb-3">
-        {severity && (
-          <span
-            className="text-[9px] font-arcade font-bold px-2 py-0.5 border"
-            style={{
-              color: category.color,
-              borderColor: category.color,
-              backgroundColor: `${category.color}22`,
-            }}
-          >
-            {severity.label.toUpperCase()}
-          </span>
-        )}
-        <span className="text-[9px] font-mono text-[#63D47A] flex items-center space-x-1">
-          <MapPin className="w-3 h-3 text-[#FF9F43]" />
-          <span>{distanceLabel}</span>
-        </span>
+      <div className="flex flex-wrap gap-1.5">
+        <PixelBadge color={state.body}>{state.label}</PixelBadge>
+        {severity && <PixelBadge color={PIXEL.navy} textColor={PIXEL.ice}>{severity.label}</PixelBadge>}
+        <PixelBadge color={PIXEL.navy} textColor={PIXEL.mint}>{distance}</PixelBadge>
       </div>
 
       {report.description && (
-        <p className="text-xs text-[#E8F7FF] bg-[#07111F] p-2 border border-[#1C55A0]/60 mb-3 leading-relaxed">
+        <p
+          className="px-well font-mono text-[11px] leading-relaxed p-2"
+          style={{ color: PIXEL.cream }}
+        >
           {report.description}
         </p>
       )}
 
       {/* Lifetime */}
-      <div className="bg-[#07111F] p-2 border border-[#1C55A0] mb-3 space-y-1.5">
-        <div className="flex justify-between items-center text-xs">
-          <span className="flex items-center space-x-1 text-[#8BA9B8]">
-            <Clock className="w-3.5 h-3.5 text-[#8DEBFF]" />
-            <span>STATUS</span>
+      <div className="px-well p-2 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-pixel text-[7px] uppercase" style={{ color: '#8BA9C4' }}>
+            {formatReportedAgo(report.createdAt)}
           </span>
           <span
-            className={`font-arcade font-bold text-[11px] ${
-              isInactive ? 'text-red-400' : expiringSoon ? 'text-[#FF9F43]' : 'text-[#63D47A]'
-            }`}
+            className="font-pixel text-[7px] uppercase text-right"
+            style={{
+              color: isInactive ? PIXEL.coral : soon ? PIXEL.orange : PIXEL.mint,
+            }}
           >
             {report.status === 'ENDED'
-              ? 'REMOVED'
+              ? 'Removed'
               : report.status === 'EXPIRED'
-              ? 'EXPIRED'
-              : formatRemaining(report.expiresAt).toUpperCase()}
+              ? 'Expired'
+              : formatRemaining(report.expiresAt)}
           </span>
         </div>
 
         {!isInactive && (
-          <div className="w-full h-1.5 bg-[#0B1728] border border-[#28A9D6]/60">
-            <div
-              className="h-full transition-all duration-500"
-              style={{ width: `${percent}%`, backgroundColor: category.color }}
-            />
+          <div
+            className="h-2 w-full"
+            style={{ background: '#0A1A3F', boxShadow: `inset 0 0 0 2px ${PIXEL.ink}` }}
+            role="progressbar"
+            aria-valuenow={percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Remaining lifetime"
+          >
+            <div className="h-full" style={{ width: `${percent}%`, background: state.body }} />
           </div>
         )}
       </div>
 
-      {/* Community feedback */}
-      {(confirmCount > 0 || flagCount > 0 || showVoting) && (
-        <div className="bg-[#07111F] p-2 border border-[#1C55A0] mb-3">
-          <div className="flex items-center justify-between text-[10px] text-[#8BA9B8] mb-2">
-            <span className="uppercase">Community</span>
-            <span>
-              {confirmCount} confirmed · {flagCount} flagged
+      {/* Community */}
+      {(canVote || confirmCount > 0 || flagCount > 0) && (
+        <div className="px-well p-2 space-y-2">
+          <div className="flex items-center justify-between font-pixel text-[7px] uppercase">
+            <span style={{ color: '#8BA9C4' }}>Community</span>
+            <span style={{ color: PIXEL.ice }}>
+              {confirmCount} yes / {flagCount} no
             </span>
           </div>
 
-          {showVoting && (
-            <div className="flex items-center space-x-1.5">
-              <button
+          {canVote && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <PixelButton
+                tone={report.myVote === 'CONFIRM' ? 'green' : 'ghost'}
+                size="sm"
                 onClick={() => voteOnReport(report.id, 'CONFIRM')}
-                className={`flex-1 py-1.5 text-[10px] font-arcade font-bold uppercase border flex items-center justify-center space-x-1 transition-all ${
-                  report.myVote === 'CONFIRM'
-                    ? 'bg-[#63D47A] text-black border-white'
-                    : 'bg-[#0B1728] text-[#63D47A] border-[#63D47A]/60 hover:border-[#63D47A]'
-                }`}
               >
-                <ThumbsUp className="w-3 h-3" />
-                <span>{report.myVote === 'CONFIRM' ? 'CONFIRMED' : 'STILL THERE'}</span>
-              </button>
-              <button
+                STILL THERE
+              </PixelButton>
+              <PixelButton
+                tone={report.myVote === 'FLAG' ? 'orange' : 'ghost'}
+                size="sm"
                 onClick={() => voteOnReport(report.id, 'FLAG')}
-                className={`flex-1 py-1.5 text-[10px] font-arcade font-bold uppercase border flex items-center justify-center space-x-1 transition-all ${
-                  report.myVote === 'FLAG'
-                    ? 'bg-[#FF9F43] text-black border-white'
-                    : 'bg-[#0B1728] text-[#FF9F43] border-[#FF9F43]/60 hover:border-[#FF9F43]'
-                }`}
               >
-                <Flag className="w-3 h-3" />
-                <span>{report.myVote === 'FLAG' ? 'FLAGGED' : 'NOT THERE'}</span>
-              </button>
+                NOT THERE
+              </PixelButton>
             </div>
           )}
         </div>
       )}
 
       {/* Disclaimers */}
-      <div className="text-[9px] text-[#FF9F43] bg-[#07111F] p-2 border border-[#FF9F43]/40 flex items-start space-x-1.5 mb-2">
-        <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-        <span>
-          Submitted by a community member. It is not verified and may be inaccurate or out of
-          date. Do not rely on it for safety decisions.
-        </span>
-      </div>
+      <p
+        className="font-mono text-[9px] leading-snug p-2"
+        style={{ background: '#3A1512', color: PIXEL.coral, boxShadow: `0 0 0 2px ${PIXEL.ink}` }}
+      >
+        Submitted by a community member and not verified. It may be inaccurate or out of date —
+        do not rely on it for safety decisions.
+      </p>
 
       {category.notice && (
-        <p className="text-[9px] text-[#8BA9B8] bg-[#07111F] p-2 border border-[#1C55A0] mb-3">
+        <p className="font-mono text-[9px] leading-snug px-well p-2" style={{ color: '#8BA9C4' }}>
           {category.notice}
         </p>
       )}
 
-      {/* Owner actions */}
       {report.isOwner && (
-        <div className="pt-2 border-t border-[#1C55A0] space-y-2">
-          <span className="text-[9px] bg-[#63D47A]/20 text-[#63D47A] border border-[#63D47A] px-1.5 py-0.5 font-bold inline-block">
-            YOUR REPORT
-          </span>
+        <div className="space-y-2 pt-1">
+          <PixelBadge color={PIXEL.green}>Your report</PixelBadge>
           {!isInactive && (
-            <button
-              onClick={handleRemove}
-              className="w-full py-2 bg-[#EF4B45]/20 hover:bg-[#EF4B45] text-[#FF625A] hover:text-white border border-[#EF4B45] font-arcade font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 transition-all"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>REMOVE REPORT</span>
-            </button>
+            <PixelButton tone="red" size="sm" block onClick={remove}>
+              REMOVE REPORT
+            </PixelButton>
           )}
         </div>
       )}
+    </div>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <div className="px-panel-solid">
+      <PixelPanelHeader
+        title="Report"
+        accent={state.body}
+        right={
+          <button
+            type="button"
+            onClick={() => selectReport(null)}
+            aria-label="Close report"
+            className="font-pixel text-[10px] leading-none px-1"
+            style={{ color: PIXEL.ink }}
+          >
+            X
+          </button>
+        }
+      />
+      <div className="p-3">{body}</div>
     </div>
   );
 };

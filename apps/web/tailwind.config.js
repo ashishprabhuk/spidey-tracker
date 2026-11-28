@@ -4,42 +4,60 @@ export default {
   theme: {
     extend: {
       colors: {
-        cyber: {
-          bg: '#07111F',
-          darker: '#040A14',
-          card: '#0B1728',
-          panel: '#0D2235',
-          panelHeader: '#102B40',
-          blue: '#28A9D6',
-          brightBlue: '#3AB7DD',
-          cyan: '#8DEBFF',
-          red: '#EF4B45',
-          brightRed: '#FF625A',
-          orange: '#FF9F43',
-          yellow: '#FFD166',
-          green: '#63D47A',
-          border: '#1C55A0',
-          mutedText: '#8BA9B8',
+        // Pixel-art design tokens. Single source of truth for the UI palette.
+        px: {
+          void: '#050B1B',
+          map: '#10265A',
+          navy: '#173C78',
+          blue: '#247DD8',
+          cyan: '#49C7F2',
+          ice: '#8BE5F5',
+          green: '#58B77B',
+          mint: '#9AD5A3',
+          red: '#F04E49',
+          coral: '#FFC4BE',
+          orange: '#FFAC43',
+          cream: '#FFF1CF',
+          ink: '#171914',
+          // Supporting shades derived from the palette.
+          panel: '#0E1E46',
+          panelAlt: '#143067',
+          dim: '#6E8FC4',
         },
       },
       fontFamily: {
+        pixel: ['"Press Start 2P"', 'monospace'],
         arcade: ['"Pixelify Sans"', '"Press Start 2P"', 'monospace'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
-      boxShadow: {
-        cyanGlow: '0 0 15px rgba(141, 235, 255, 0.4)',
-        redGlow: '0 0 20px rgba(239, 75, 69, 0.6)',
-        blueGlow: '0 0 15px rgba(40, 169, 214, 0.5)',
-      },
       animation: {
-        'scanline-sweep': 'sweep 3s linear infinite',
-        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'target-spin': 'spin 8s linear infinite',
+        'pixel-blink': 'pixelBlink 1.2s steps(2, end) infinite',
+        'pixel-pop': 'pixelPop 320ms steps(4, end) 1',
+        'pixel-drop': 'pixelDrop 260ms steps(4, end) 1',
+        'pixel-slide': 'pixelSlide 240ms steps(4, end) 1',
+        'pixel-ring': 'pixelRing 1.6s steps(6, end) infinite',
       },
       keyframes: {
-        sweep: {
-          '0%': { transform: 'translateY(-100%)' },
-          '100%': { transform: 'translateY(1000%)' },
+        pixelBlink: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.15' },
+        },
+        pixelPop: {
+          '0%': { transform: 'scale(0.4)' },
+          '60%': { transform: 'scale(1.2)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        pixelDrop: {
+          '0%': { transform: 'translateY(-10px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        pixelSlide: {
+          '0%': { transform: 'translateY(100%)' },
+          '100%': { transform: 'translateY(0)' },
+        },
+        pixelRing: {
+          '0%': { transform: 'scale(0.7)', opacity: '0.9' },
+          '100%': { transform: 'scale(1.9)', opacity: '0' },
         },
       },
     },
