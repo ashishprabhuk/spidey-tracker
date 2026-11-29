@@ -2,6 +2,7 @@ import React from 'react';
 import {
   PIXEL,
   SPRITE_SIZE,
+  closeIconSvg,
   emblemSvg,
   glyphOnlyCells,
   markerSpriteCells,
@@ -69,12 +70,16 @@ export const PixelGlyph: React.FC<SpriteProps & { categoryId: string; color?: st
 );
 
 export const PixelEmblem: React.FC<SpriteProps> = ({ size = 28, className, title }) => (
-  <span
-    className={`inline-block leading-none flex-shrink-0 ${className ?? ''}`}
+  <img
+    src="/logo.svg"
+    width={size}
+    height={size}
+    alt={title ?? 'SpideyTracker logo'}
     role={title ? 'img' : undefined}
     aria-label={title}
     aria-hidden={title ? undefined : true}
-    dangerouslySetInnerHTML={{ __html: emblemSvg(size) }}
+    className={`inline-block leading-none flex-shrink-0 object-contain drop-shadow-sm ${className ?? ''}`}
+    style={{ width: `${size}px`, height: `${size}px` }}
   />
 );
 
@@ -139,15 +144,22 @@ export const PixelCloseButton: React.FC<{
   onClick: () => void;
   label?: string;
   className?: string;
-}> = ({ onClick, label = 'Close', className = '' }) => (
+  size?: number;
+}> = ({ onClick, label = 'Close', className = '', size = 28 }) => (
   <button
     type="button"
     onClick={onClick}
     aria-label={label}
     title={label}
-    className={`px-btn px-tap px-btn-red font-pixel text-[13px] p-0 flex-shrink-0 ${className}`}
+    // px-tap keeps the 44px touch minimum. The icon itself stays 28px and is
+    // centred inside it, so the button looks the same but is still tappable.
+    className={`px-tap p-0 bg-transparent border-none cursor-pointer flex-shrink-0 inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95 focus:outline-none ${className}`}
   >
-    <span aria-hidden="true">X</span>
+    <span
+      className="inline-block leading-none drop-shadow-md"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: closeIconSvg(size) }}
+    />
   </button>
 );
 

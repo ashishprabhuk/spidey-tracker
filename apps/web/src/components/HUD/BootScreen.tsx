@@ -69,15 +69,15 @@ export const BootScreen: React.FC = () => {
           does not, instead of clipping the buttons off a short screen. */}
       <div className="relative w-full max-w-sm px-panel-solid my-auto">
         <div
-          className="flex items-center gap-3 px-3 py-3"
+          className="flex items-center gap-3.5 px-3 py-3"
           style={{ background: PIXEL.navy, boxShadow: `inset 0 -4px 0 0 ${PIXEL.ink}` }}
         >
-          <PixelEmblem size={36} />
+          <PixelEmblem size={52} />
           <div>
-            <h1 className="font-pixel text-xs leading-none" style={{ color: PIXEL.ice }}>
+            <h1 className="font-pixel text-sm leading-none" style={{ color: PIXEL.ice }}>
               SPIDEY<span style={{ color: PIXEL.orange }}>TRACKER</span>
             </h1>
-            <p className="font-mono text-[10px] mt-1.5" style={{ color: '#8BA9C4' }}>
+            <p className="font-mono text-[11px] mt-1.5" style={{ color: '#8BA9C4' }}>
               Live community reports · India
             </p>
           </div>

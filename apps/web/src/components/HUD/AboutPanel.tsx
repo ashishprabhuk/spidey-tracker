@@ -28,13 +28,13 @@ export const AboutPanel: React.FC = () => {
       title="About & privacy"
     >
       <div className="space-y-2.5">
-        <div className="flex items-center gap-3 px-well p-2.5">
-          <PixelEmblem size={40} />
+        <div className="flex items-center gap-3.5 px-well p-3">
+          <PixelEmblem size={54} />
           <div>
-            <div className="font-pixel text-[10px]" style={{ color: PIXEL.ice }}>
+            <div className="font-pixel text-xs" style={{ color: PIXEL.ice }}>
               SPIDEY<span style={{ color: PIXEL.orange }}>TRACKER</span>
             </div>
-            <div className="font-mono text-[10px] mt-1" style={{ color: '#8BA9C4' }}>
+            <div className="font-mono text-[11px] mt-1" style={{ color: '#8BA9C4' }}>
               Live community reports · India
             </div>
           </div>

@@ -23,7 +23,12 @@ export type ViewMode = 'MAP' | 'LIST';
 
 export interface ReportFilters {
   categoryFilter: ReportCategory | 'ALL';
-  searchQuery: string;
+  /**
+   * Free text matched against a report's category and details. Deliberately
+   * NOT the search box: that box navigates to a place, and feeding a place
+   * name in here hid every report on the map.
+   */
+  textFilter: string;
 }
 
 /**
@@ -31,7 +36,7 @@ export interface ReportFilters {
  * radar all read through this so they can never disagree.
  */
 export function filterReports(reports: Report[], filters: ReportFilters): Report[] {
-  const query = filters.searchQuery.trim().toLowerCase();
+  const query = filters.textFilter.trim().toLowerCase();
 
   return reports.filter((report) => {
     if (report.status !== 'ACTIVE') return false;
@@ -115,6 +120,13 @@ interface TrackerStore {
   voteOnReport: (reportId: string, vote: ReportVote) => Promise<void>;
   setSearchQuery: (query: string) => void;
   setCategoryFilter: (category: ReportCategory | 'ALL') => void;
+
+  /** Report text filter, set from the filter panel (not the search box). */
+  textFilter: string;
+  setTextFilter: (text: string) => void;
+  filterOpen: boolean;
+  setFilterOpen: (open: boolean) => void;
+  clearFilters: () => void;
 
   startScan: () => Promise<void>;
   resetTracker: () => void;
@@ -419,6 +431,19 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
     set({ categoryFilter });
   },
 
+  textFilter: '',
+  setTextFilter: (textFilter) => set({ textFilter }),
+
+  filterOpen: false,
+  setFilterOpen: (filterOpen) => set({ filterOpen }),
+
+  /** Clears report filters only. The place search is navigation, not a filter. */
+  clearFilters: () => {
+    sound.playClick();
+    set({ categoryFilter: 'ALL', textFilter: '' });
+    get().addLog('FILTERS CLEARED', 'system');
+  },
+
   eventLogs: [
     {
       id: 'log-0',
@@ -459,7 +484,7 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
 
     const active = filterReports(get().reports, {
       categoryFilter: get().categoryFilter,
-      searchQuery: get().searchQuery,
+      textFilter: get().textFilter,
     });
 
     sound.playScanSweep();
@@ -479,6 +504,7 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
       selectedReport: null,
       searchQuery: '',
       categoryFilter: 'ALL',
+      textFilter: '',
     });
     get().addLog('FILTERS CLEARED', 'system');
   },

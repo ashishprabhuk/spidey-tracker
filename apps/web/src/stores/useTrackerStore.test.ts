@@ -49,7 +49,7 @@ function makeReport(overrides: Partial<Report> = {}): Report {
 }
 
 describe('filterReports', () => {
-  const allFilters = { categoryFilter: 'ALL' as const, searchQuery: '' };
+  const allFilters = { categoryFilter: 'ALL' as const, textFilter: '' };
 
   it('keeps only active reports', () => {
     const reports = [
@@ -67,7 +67,7 @@ describe('filterReports', () => {
     ];
     const result = filterReports(reports, {
       categoryFilter: 'WATERLOGGING',
-      searchQuery: '',
+      textFilter: '',
     });
     expect(result.map((r) => r.id)).toEqual(['water']);
   });
@@ -79,15 +79,15 @@ describe('filterReports', () => {
     ];
 
     expect(
-      filterReports(reports, { categoryFilter: 'ALL', searchQuery: 'flooding' }).map((r) => r.id)
+      filterReports(reports, { categoryFilter: 'ALL', textFilter: 'flooding' }).map((r) => r.id)
     ).toEqual(['water']);
 
     expect(
-      filterReports(reports, { categoryFilter: 'ALL', searchQuery: 'pothole' }).map((r) => r.id)
+      filterReports(reports, { categoryFilter: 'ALL', textFilter: 'pothole' }).map((r) => r.id)
     ).toEqual(['hazard']);
 
     expect(
-      filterReports(reports, { categoryFilter: 'ALL', searchQuery: 'nothing here' })
+      filterReports(reports, { categoryFilter: 'ALL', textFilter: 'nothing here' })
     ).toHaveLength(0);
   });
 
@@ -95,7 +95,7 @@ describe('filterReports', () => {
     const reports = [makeReport({ id: 'water', category: 'WATERLOGGING' })];
     const result = filterReports(reports, {
       categoryFilter: 'ALL',
-      searchQuery: '  WATERLOGGING  ',
+      textFilter: '  WATERLOGGING  ',
     });
     expect(result.map((r) => r.id)).toEqual(['water']);
   });

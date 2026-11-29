@@ -8,7 +8,7 @@ export const PixelHUD: React.FC = () => {
   const {
     reports,
     categoryFilter,
-    searchQuery,
+    textFilter,
     soundEnabled,
     toggleSound,
     setAboutOpen,
@@ -18,7 +18,7 @@ export const PixelHUD: React.FC = () => {
     loadError,
   } = useTrackerStore();
 
-  const activeCount = filterReports(reports, { categoryFilter, searchQuery }).length;
+  const activeCount = filterReports(reports, { categoryFilter, textFilter }).length;
 
   // Meter reflects how busy the current view is, 10+ reports reads as full.
   const density = Math.min(100, activeCount * 10);
@@ -29,11 +29,11 @@ export const PixelHUD: React.FC = () => {
       style={{ background: PIXEL.navy, boxShadow: `inset 0 -4px 0 0 ${PIXEL.ink}` }}
     >
       {/* Brand */}
-      <div className="flex items-center gap-2 min-w-0 flex-shrink">
-        <PixelEmblem size={30} title="SpideyTracker emblem" />
+      <div className="flex items-center gap-2.5 min-w-0 flex-shrink">
+        <PixelEmblem size={44} className="sm:w-[48px] sm:h-[48px]" title="SpideyTracker emblem" />
         <div className="min-w-0">
           <h1
-            className="font-pixel text-[9px] sm:text-xs leading-none truncate"
+            className="font-pixel text-[11px] sm:text-sm leading-none truncate"
             style={{ color: PIXEL.ice }}
           >
             SPIDEY<span style={{ color: PIXEL.orange }}>TRACKER</span>

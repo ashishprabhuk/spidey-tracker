@@ -12,7 +12,7 @@ import {
 } from '@tn-spider-tracker/shared';
 import { sound } from '../../lib/sound';
 import { createReport } from '../../services/reports.api';
-import { PIXEL, markerSpriteSvg } from '../../lib/pixelArt';
+import { PIXEL, pinSvg } from '../../lib/pixelArt';
 import { markerStyleForSeverity } from '../../lib/markerState';
 import { applyPixelMapTheme, MAP_STYLE_URL } from '../../lib/mapTheme';
 import { PixelButton, PixelDialog, PixelGlyph, PixelMarker } from '../pixel';
@@ -91,13 +91,12 @@ export const ReportComposer: React.FC = () => {
     const place = (lng: number, lat: number) => {
       if (!markerRef.current) {
         const el = document.createElement('div');
-        el.innerHTML = markerSpriteSvg({
-          categoryId: 'OTHER',
-          body: PIXEL.red,
-          highlight: PIXEL.coral,
-          size: 30,
-        });
-        markerRef.current = new maplibregl.Marker({ element: el, anchor: 'center' })
+        // A pin rather than a category token: here the message is "this exact
+        // point", and the category is already being chosen in the form above.
+        el.innerHTML = pinSvg(32, PIXEL.red);
+        // 'bottom': a pin marks the spot with its tip, not its middle. The
+        // sprite's lower rows are the point, so the tip lands on the coords.
+        markerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' })
           .setLngLat([lng, lat])
           .addTo(map);
       } else {

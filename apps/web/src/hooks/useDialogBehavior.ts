@@ -12,6 +12,18 @@ export function useDialogBehavior(open: boolean, onClose: () => void) {
   const containerRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
+  /*
+   * Callers pass a fresh arrow function on every render, so depending on
+   * `onClose` directly would tear this effect down and set it up again after
+   * every keystroke — and the setup moves focus to the first control in the
+   * dialog. That made any text field unusable past one character. Hold the
+   * latest callback in a ref so the effect only ever runs on open/close.
+   */
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) return;
 
@@ -33,7 +45,7 @@ export function useDialogBehavior(open: boolean, onClose: () => void) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -70,7 +82,7 @@ export function useDialogBehavior(open: boolean, onClose: () => void) {
       document.body.style.overflow = previousOverflow;
       previouslyFocused.current?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return containerRef;
 }

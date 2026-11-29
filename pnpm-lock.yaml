@@ -103,6 +103,9 @@ importers:
       autoprefixer:
         specifier: ^10.4.19
         version: 10.5.5(postcss@8.5.28)
+      esbuild:
+        specifier: ^0.21.5
+        version: 0.21.5
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -5112,8 +5115,7 @@ snapshots:
 
   dequal@2.0.3: {}
 
-  detect-libc@2.1.2:
-    optional: true
+  detect-libc@2.1.2: {}
 
   didyoumean@1.2.2: {}
 
@@ -5786,7 +5788,6 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
-    optional: true
 
   lilconfig@3.1.3: {}
 

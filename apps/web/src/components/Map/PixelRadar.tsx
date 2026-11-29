@@ -37,10 +37,10 @@ function offsetKm(
  * to open a report.
  */
 export const PixelRadar: React.FC = () => {
-  const { reports, categoryFilter, searchQuery, userLocation, locationState, placingReport } =
+  const { reports, categoryFilter, textFilter, userLocation, locationState, placingReport } =
     useTrackerStore();
 
-  const visible = filterReports(reports, { categoryFilter, searchQuery });
+  const visible = filterReports(reports, { categoryFilter, textFilter });
 
   const { blips, range, offscreen } = useMemo(() => {
     const measured = visible.map((report) => {

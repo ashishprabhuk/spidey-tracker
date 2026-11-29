@@ -39,18 +39,18 @@ export const ConsoleBar: React.FC = () => {
     beginReportPlacement,
     placingReport,
     setPlacingReport,
-    resetTracker,
+    setFilterOpen,
     startScan,
     trackerState,
     setMyReportsOpen,
     requestUserLocation,
     userLocation,
     categoryFilter,
-    searchQuery,
+    textFilter,
   } = useTrackerStore();
 
   const isScanning = trackerState === 'SCANNING';
-  const filtersActive = categoryFilter !== 'ALL' || searchQuery.trim().length > 0;
+  const filtersActive = categoryFilter !== 'ALL' || textFilter.trim().length > 0;
 
   const centreOnMe = async () => {
     const pos = await requestUserLocation();
@@ -91,13 +91,16 @@ export const ConsoleBar: React.FC = () => {
           NEARBY
         </PixelButton>
 
+        {/* Opens the filter sheet in both states. It used to clear filters
+            instead, which meant the key did nothing at all until something
+            was already filtered. */}
         <PixelButton
           tone={filtersActive ? 'cream' : 'green'}
           size="sm"
-          onClick={resetTracker}
-          title={filtersActive ? 'Clear active filters' : 'No filters active'}
+          onClick={() => setFilterOpen(true)}
+          title={filtersActive ? 'Filters are on — tap to change' : 'Filter the reports'}
         >
-          {filtersActive ? 'CLEAR' : 'FILTER'}
+          {filtersActive ? 'FILTERED' : 'FILTER'}
         </PixelButton>
 
         <PixelButton tone="green" size="sm" onClick={() => setMyReportsOpen(true)}>

@@ -9,13 +9,13 @@ export const CommandPanel: React.FC = () => {
   const {
     reports,
     categoryFilter,
-    searchQuery,
+    textFilter,
     isLoading,
     loadError,
     setCategoryFilter,
   } = useTrackerStore();
 
-  const visible = filterReports(reports, { categoryFilter, searchQuery });
+  const visible = filterReports(reports, { categoryFilter, textFilter });
   const mine = reports.filter((r) => r.isOwner && r.status === 'ACTIVE').length;
 
   const breakdown = Object.entries(

@@ -24,7 +24,7 @@ export const TrackerMap: React.FC = () => {
     reports,
     selectedReport,
     categoryFilter,
-    searchQuery,
+    textFilter,
     selectReport,
     userLocation,
     placingReport,
@@ -204,7 +204,7 @@ export const TrackerMap: React.FC = () => {
     }
   }, [userLocation, mapLoaded]);
 
-  const visibleReports = filterReports(reports, { categoryFilter, searchQuery });
+  const visibleReports = filterReports(reports, { categoryFilter, textFilter });
 
   useEffect(() => {
     const map = mapRef.current;

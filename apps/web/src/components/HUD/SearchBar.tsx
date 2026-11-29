@@ -83,9 +83,15 @@ export const SearchBar: React.FC = () => {
     if (match) {
       flyToLocation(PLACES[match]);
       addLog(`MOVED TO ${match.toUpperCase()}`, 'info');
-    } else {
-      showBanner(`Filtering by "${searchQuery.trim()}"`, 'cyan');
+      return;
     }
+
+    // This box only moves the map. It used to double as a report filter,
+    // which meant searching for a city emptied the map of every report.
+    showBanner(
+      `Could not find "${searchQuery.trim()}". Pan the map there, or use FILTER to narrow the reports.`,
+      'orange'
+    );
   };
 
   return (

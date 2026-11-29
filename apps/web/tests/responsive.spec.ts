@@ -92,6 +92,32 @@ for (const viewport of VIEWPORTS) {
       await page.screenshot({ path: `test-results/shots/composer-${viewport.name}.png` });
     });
 
+    test('typing in a dialog text field keeps focus in that field', async ({ page }) => {
+      await bootApp(page);
+
+      await page.getByRole('button', { name: 'REPORT' }).click();
+      await page.locator('.px-map-surface').click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await settle(page);
+
+      // Scoped to the dialog: the same category names exist as filter chips
+      // on the map behind it. Checkpoints deliberately take no free text, so
+      // pick one that does.
+      await dialog.getByRole('button', { name: 'TRAFFIC', exact: true }).click();
+
+      const details = dialog.getByRole('textbox', { name: /Details/i });
+      await expect(details).toBeVisible();
+      await details.click();
+
+      // Regression: the dialog's focus trap used to re-run on every render and
+      // pull focus to the close button, so only the first character landed.
+      await page.keyboard.type('Long queue past the junction');
+
+      await expect(details).toBeFocused();
+      await expect(details).toHaveValue('Long queue past the junction');
+    });
+
     test('about dialog is readable and dismissable', async ({ page }) => {
       await bootApp(page);
       await page.getByRole('button', { name: 'About and privacy' }).click();

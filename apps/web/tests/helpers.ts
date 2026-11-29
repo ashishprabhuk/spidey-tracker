@@ -25,7 +25,35 @@ const MINIMAL_MAP_STYLE = {
  * Makes runs hermetic: no Supabase traffic (so tests never touch the real
  * database) and a self-contained map style (so no tile downloads).
  */
-export async function stubNetwork(page: Page) {
+export interface SeedReport {
+  id: string;
+  category: string;
+  description?: string;
+  lat: number;
+  lng: number;
+  priority?: 'LOW' | 'MEDIUM' | 'HIGH';
+}
+
+/** Shapes a seed row the way the `get_signals_in_bbox` RPC returns one. */
+function rpcRow(seed: SeedReport) {
+  const now = Date.now();
+  return {
+    id: seed.id,
+    owner_id: 'someone-else',
+    category: seed.category,
+    title: null,
+    description: seed.description ?? null,
+    priority: seed.priority ?? 'MEDIUM',
+    latitude: seed.lat,
+    longitude: seed.lng,
+    created_at: new Date(now - 60_000).toISOString(),
+    expires_at: new Date(now + 60 * 60_000).toISOString(),
+    ended_at: null,
+    status: 'ACTIVE',
+  };
+}
+
+export async function stubNetwork(page: Page, seed: SeedReport[] = []) {
   await page.route('**/basemaps.cartocdn.com/**', async (route) => {
     if (route.request().url().includes('style.json')) {
       await route.fulfill({
@@ -39,7 +67,20 @@ export async function stubNetwork(page: Page) {
   });
 
   await page.route('**/*.supabase.co/**', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    const url = route.request().url();
+
+    // The bbox RPC and the table select are the two paths that return
+    // reports; everything else (auth, votes) stays an empty array.
+    const wantsReports =
+      url.includes('get_signals_in_bbox') ||
+      url.includes('get_nearby_signals') ||
+      url.includes('/rest/v1/signals');
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(wantsReports ? seed.map(rpcRow) : []),
+    });
   });
 }
 
@@ -49,8 +90,11 @@ export async function stubNetwork(page: Page) {
  * and the recentre-on-first-fix path are exercised; pass `location: false`
  * to take the "browse without location" route instead.
  */
-export async function bootApp(page: Page, { location = true }: { location?: boolean } = {}) {
-  await stubNetwork(page);
+export async function bootApp(
+  page: Page,
+  { location = true, seed = [] }: { location?: boolean; seed?: SeedReport[] } = {}
+) {
+  await stubNetwork(page, seed);
 
   if (location) {
     await page.context().grantPermissions(['geolocation']);

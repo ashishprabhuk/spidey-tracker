@@ -166,6 +166,9 @@ const GLYPHS: Record<string, Glyph> = {
     '................',
   ],
   // Generic spider, the product motif.
+  // Spider, doubling as the brand emblem. Kept deliberately thin-legged: at
+  // 16px inside the circular token, a chunkier body merges with the rim and
+  // the whole mark reads as a blob.
   OTHER: [
     '................',
     '................',
@@ -186,7 +189,6 @@ const GLYPHS: Record<string, Glyph> = {
   ],
 };
 
-export const SPIDER_GLYPH = GLYPHS.OTHER;
 
 function glyphFor(categoryId: string): Glyph {
   return GLYPHS[categoryId] ?? GLYPHS.OTHER;
@@ -205,19 +207,23 @@ export interface Cell {
  */
 function circleCells(body: string, highlight: string, outline: string): Cell[] {
   const cells: Cell[] = [];
-  const c = (SPRITE_SIZE - 1) / 2;
+  const grid = SPRITE_SIZE;
+  const c = (grid - 1) / 2;
+  const rOuter = grid / 2;
+  const rInner = rOuter * 0.775;
+  const rHighlight = rOuter * 0.5625;
 
-  for (let y = 0; y < SPRITE_SIZE; y++) {
-    for (let x = 0; x < SPRITE_SIZE; x++) {
+  for (let y = 0; y < grid; y++) {
+    for (let x = 0; x < grid; x++) {
       const dx = x - c;
       const dy = y - c;
       const d = Math.sqrt(dx * dx + dy * dy);
 
-      if (d > 8.0) continue;
+      if (d > rOuter) continue;
 
-      if (d > 6.2) {
+      if (d > rInner) {
         cells.push({ x, y, fill: outline });
-      } else if (d > 4.5 && dx + dy < -3.5) {
+      } else if (d > rHighlight && dx + dy < -rOuter * 0.4375) {
         cells.push({ x, y, fill: highlight });
       } else {
         cells.push({ x, y, fill: body });
@@ -236,6 +242,50 @@ function glyphCells(glyph: Glyph, fill: string): Cell[] {
     }
   });
   return cells;
+}
+
+/**
+ * Grows a one-cell ink border around a glyph, so a flat shape keeps its edge
+ * against whatever is behind it. Computed from the glyph rather than drawn by
+ * hand, so editing the artwork cannot leave a stale outline behind.
+ */
+function outlineCells(glyph: Glyph, fill: string): Cell[] {
+  const filled = new Set<string>();
+  glyph.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] === 'X') filled.add(`${x},${y}`);
+  });
+
+  const cells: Cell[] = [];
+  const seen = new Set<string>();
+  for (const key of filled) {
+    const [x, y] = key.split(',').map(Number);
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      const nk = `${nx},${ny}`;
+      if (nx < 0 || ny < 0 || nx >= SPRITE_SIZE || ny >= SPRITE_SIZE) continue;
+      if (filled.has(nk) || seen.has(nk)) continue;
+      seen.add(nk);
+      cells.push({ x: nx, y: ny, fill });
+    }
+  }
+  return cells;
+}
+
+/** Wraps cells in the standard crisp-edged sprite SVG. */
+function spriteSvg(cells: Cell[], size: number): string {
+  return [
+    `<svg class="pixel-art" xmlns="http://www.w3.org/2000/svg"`,
+    ` width="${size}" height="${size}" viewBox="0 0 ${SPRITE_SIZE} ${SPRITE_SIZE}"`,
+    ` shape-rendering="crispEdges" aria-hidden="true">`,
+    cellsToRects(cells),
+    `</svg>`,
+  ].join('');
 }
 
 function cellsToRects(cells: Cell[]): string {
@@ -296,18 +346,113 @@ export function glyphOnlyCells(categoryId: string, fill: string): Cell[] {
  * deliberately avoids any masked-character likeness.
  */
 export function emblemCells(body = PIXEL.red, accent = PIXEL.coral): Cell[] {
-  return [...circleCells(body, accent, PIXEL.ink), ...glyphCells(SPIDER_GLYPH, PIXEL.ink)];
+  return [...circleCells(body, accent, PIXEL.ink), ...glyphCells(GLYPHS.OTHER, PIXEL.ink)];
 }
 
 export function emblemSvg(size = 28, body = PIXEL.red, accent = PIXEL.coral): string {
-  const cells = emblemCells(body, accent);
+  return spriteSvg(emblemCells(body, accent), size);
+}
+
+/**
+ * Pixelated red round close 'X' button token with white cross and dark bevel,
+ * matching the custom emblem art.
+ */
+const CLOSE_ROWS: string[] = [
+  '..........########..........',
+  '.......###RRRRRRRR###.......',
+  '......#DDDRRRRRRRRRRR#......',
+  '.....#DDRRRRRRRRRRRRRR#.....',
+  '....#DDRRRRRRRRRRRRRRRR#....',
+  '...#DDRRRRRRRRRRRRRRRRRR#...',
+  '..#DDRRRRWRRRRRRRRRRWRRRR#..',
+  '..#DDRRRWWWRRRRRRRRWWWRRR#..',
+  '.#DDRRRWWWWWRRRRRRWWWWWRRR#.',
+  '.#DDRRRRWWWWWRRRRWWWWWRRRR#.',
+  '#DDRRRRRRWWWWWRRWWWWWRRRRRR#',
+  '#DDRRRRRRRWWWWWWWWWWRRRRRRR#',
+  '#DDRRRRRRRRWWWWWWWWRRRRRRRR#',
+  '#DDRRRRRRRRRWWWWWWRRRRRRRRR#',
+  '#DDRRRRRRRRRWWWWWWRRRRRRRRR#',
+  '#DDRRRRRRRRWWWWWWWWRRRRRRRR#',
+  '#DDRRRRRRRWWWWWWWWWWRRRRRRR#',
+  '#DDRRRRRRWWWWWRRWWWWWRRRRRR#',
+  '.#DDRRRRWWWWWRRRRWWWWWRRRR#.',
+  '.#DDRRRWWWWWRRRRRRWWWWWRRR#.',
+  '..#DDRRRWWWRRRRRRRRWWWRRR#..',
+  '..#DDRRRRWRRRRRRRRRRWRRRR#..',
+  '...#DDRRRRRRRRRRRRRRRRRR#...',
+  '....#DDRRRRRRRRRRRRRRRR#....',
+  '.....#DDRRRRRRRRRRRRRR#.....',
+  '......#DDDRRRRRRRRRRR#......',
+  '.......###DDDDDDDD###.......',
+  '..........########..........',
+];
+
+export function closeButtonCells(): Cell[] {
+  const cells: Cell[] = [];
+  for (let y = 0; y < CLOSE_ROWS.length; y++) {
+    const row = CLOSE_ROWS[y];
+    for (let x = 0; x < row.length; x++) {
+      const ch = row[x];
+      if (ch === '.') continue;
+      let fill: string = PIXEL.ink;
+      if (ch === 'R') fill = '#EB2731';
+      else if (ch === 'D') fill = '#BA121E';
+      else if (ch === 'W') fill = '#FFFFFF';
+      cells.push({ x, y, fill });
+    }
+  }
+  return cells;
+}
+
+export function closeIconSvg(size = 28): string {
+  const cells = closeButtonCells();
   return [
     `<svg class="pixel-art" xmlns="http://www.w3.org/2000/svg"`,
-    ` width="${size}" height="${size}" viewBox="0 0 ${SPRITE_SIZE} ${SPRITE_SIZE}"`,
+    ` width="${size}" height="${size}" viewBox="0 0 28 28"`,
     ` shape-rendering="crispEdges" aria-hidden="true">`,
     cellsToRects(cells),
     `</svg>`,
   ].join('');
+}
+
+export function closeIconCells(): Cell[] {
+  return closeButtonCells();
+}
+
+/**
+ * Location pin: a hollow-centred teardrop. Used for the spot being chosen for
+ * a report, where "this exact point" is the whole message — map markers stay
+ * circular tokens because they carry a category glyph inside.
+ */
+// Rows 0 and 15 stay empty so the computed ink outline has somewhere to go
+// instead of being clipped at the sprite's edge.
+const PIN_GLYPH: Glyph = [
+  '................',
+  '......XXXX......',
+  '....XXXXXXXX....',
+  '...XXXXXXXXXX...',
+  '..XXXX....XXXX..',
+  '..XXX......XXX..',
+  '.XXX........XXX.',
+  '.XXX........XXX.',
+  '..XXX......XXX..',
+  '..XXXX....XXXX..',
+  '...XXXXXXXXXX...',
+  '....XXXXXXXX....',
+  '.....XXXXXX.....',
+  '......XXXX......',
+  '.......XX.......',
+  '................',
+];
+
+/** Outline cells sit behind the body so the pin stays legible on any map. */
+export function pinCells(body = PIXEL.red): Cell[] {
+  return [...outlineCells(PIN_GLYPH, PIXEL.ink), ...glyphCells(PIN_GLYPH, body)];
+}
+
+export function pinSvg(size = 30, body = PIXEL.red): string {
+  return spriteSvg(pinCells(body), size);
 }
 
 /** Pulsing ring drawn under a brand-new marker. */

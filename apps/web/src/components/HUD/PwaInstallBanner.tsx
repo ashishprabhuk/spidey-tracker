@@ -101,7 +101,7 @@ export const PwaInstallBanner: React.FC = () => {
       role="region"
       aria-label="Install SpideyTracker"
     >
-      <PixelEmblem size={24} className="hidden min-[380px]:inline-block" />
+      <PixelEmblem size={36} className="hidden min-[380px]:inline-block" />
 
       <p
         className="font-mono text-[10px] leading-snug min-w-0 flex-1"

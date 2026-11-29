@@ -11,6 +11,7 @@ import { PwaInstallBanner } from './components/HUD/PwaInstallBanner';
 import { CommandPanel } from './components/HUD/CommandPanel';
 import { BootScreen } from './components/HUD/BootScreen';
 import { AboutPanel } from './components/HUD/AboutPanel';
+import { FilterPanel } from './components/HUD/FilterPanel';
 import { LegendDialog } from './components/Map/MapLegend';
 import { TrackerMap } from './components/Map/TrackerMap';
 import { PixelRadar } from './components/Map/PixelRadar';
@@ -124,6 +125,7 @@ export const App: React.FC = () => {
       <ReportComposer />
       <MyReportsPanel />
       <AboutPanel />
+      <FilterPanel />
       <LegendDialog />
     </div>
   );

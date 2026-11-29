@@ -14,7 +14,7 @@ export const ReportListPanel: React.FC = () => {
   const {
     reports,
     categoryFilter,
-    searchQuery,
+    textFilter,
     selectReport,
     selectedReport,
     userLocation,
@@ -24,7 +24,7 @@ export const ReportListPanel: React.FC = () => {
     beginReportPlacement,
   } = useTrackerStore();
 
-  const visible = filterReports(reports, { categoryFilter, searchQuery });
+  const visible = filterReports(reports, { categoryFilter, textFilter });
 
   const sorted = visible
     .map((report) => {
@@ -63,7 +63,7 @@ export const ReportListPanel: React.FC = () => {
         <PixelLoader label="Loading reports" />
       ) : sorted.length === 0 ? (
         <div className="flex flex-col items-center text-center gap-3 px-6 py-10">
-          <PixelEmblem size={44} />
+          <PixelEmblem size={64} />
           <p className="font-pixel text-[9px] uppercase" style={{ color: PIXEL.ice }}>
             Nothing active here
           </p>
