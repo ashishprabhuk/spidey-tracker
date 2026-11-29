@@ -1,60 +1,86 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useTrackerStore } from '../../stores/useTrackerStore';
 import { MARKER_STATES } from '../../lib/markerState';
 import { PIXEL } from '../../lib/pixelArt';
-import { PixelMarker } from '../pixel';
+import { PixelDialog, PixelGlyph, PixelMarker } from '../pixel';
+import { REPORT_CATEGORIES } from '@tn-spider-tracker/shared';
 
 /**
- * Marker colours carry meaning, so the map always offers a way to read them.
- * Collapsed by default to keep the map dominant.
+ * Marker colours carry meaning, so the key is always reachable. It lives in a
+ * dialog rather than a floating map corner, which keeps it readable on phones
+ * and removes a whole class of overlap with the map rails.
  */
-export const MapLegend: React.FC = () => {
-  const [open, setOpen] = useState(false);
+export const LegendDialog: React.FC = () => {
+  const { legendOpen, setLegendOpen } = useTrackerStore();
 
   return (
-    <div className="absolute bottom-2 left-2 z-20 max-w-[15rem]">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="px-btn px-btn-ghost font-pixel text-[7px] px-2 py-1.5"
-      >
-        {open ? 'HIDE KEY' : 'MARKER KEY'}
-      </button>
+    <PixelDialog
+      open={legendOpen}
+      onClose={() => setLegendOpen(false)}
+      title="Marker key"
+    >
+      <div className="space-y-3">
+        <section className="px-well p-2.5">
+          <h3 className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.cyan }}>
+            Colour = status
+          </h3>
+          <ul className="space-y-2">
+            {MARKER_STATES.map((state) => (
+              <li key={state.id} className="flex items-start gap-2.5">
+                <PixelMarker
+                  categoryId="OTHER"
+                  body={state.body}
+                  highlight={state.highlight}
+                  size={24}
+                  className="mt-0.5"
+                />
+                <span
+                  className="font-mono text-[11px] leading-relaxed"
+                  style={{ color: PIXEL.cream }}
+                >
+                  <strong style={{ color: state.body }}>{state.label}</strong> — {state.meaning}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      {open && (
-        <div
-          className="mt-1 p-2 space-y-1.5"
-          style={{ background: PIXEL.void, boxShadow: `0 0 0 3px ${PIXEL.ink}` }}
-        >
-          {MARKER_STATES.map((state) => (
-            <div key={state.id} className="flex items-start gap-2">
-              <PixelMarker
-                categoryId="OTHER"
-                body={state.body}
-                highlight={state.highlight}
-                size={18}
-                className="flex-shrink-0 mt-0.5"
-              />
-              <div className="min-w-0">
-                <div className="font-pixel text-[7px] uppercase" style={{ color: state.body }}>
-                  {state.label}
-                </div>
-                <div className="font-mono text-[9px] leading-snug" style={{ color: PIXEL.ice }}>
-                  {state.meaning}
-                </div>
-              </div>
-            </div>
-          ))}
+        <section className="px-well p-2.5">
+          <h3 className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.cyan }}>
+            Symbol = kind of report
+          </h3>
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-2">
+            {REPORT_CATEGORIES.map((category) => (
+              <li key={category.id} className="flex items-center gap-2 min-w-0">
+                <PixelGlyph categoryId={category.id} color={category.color} size={18} />
+                <span
+                  className="font-mono text-[10px] leading-snug break-words"
+                  style={{ color: PIXEL.cream }}
+                >
+                  {category.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <p
-            className="font-mono text-[9px] leading-snug pt-1.5"
-            style={{ color: PIXEL.cream, borderTop: `2px solid ${PIXEL.navy}` }}
-          >
-            The symbol inside each marker shows what kind of report it is. Nothing here is
-            officially verified.
+        <section className="px-well p-2.5">
+          <h3 className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.cyan }}>
+            The radar
+          </h3>
+          <p className="font-mono text-[11px] leading-relaxed" style={{ color: PIXEL.cream }}>
+            Bottom-left of the map. You are the pale square at the centre, north is up, and
+            each blip is a live report coloured by the same status scale above. The range
+            shown in its corner adjusts to whatever is nearby, so it keeps showing reports
+            even after you pan the map somewhere else.
           </p>
-        </div>
-      )}
-    </div>
+        </section>
+
+        <p className="font-mono text-[10px] leading-relaxed" style={{ color: '#8BA9C4' }}>
+          Nothing on this map is officially verified. "Backed by others" only means another
+          person said the report was still accurate.
+        </p>
+      </div>
+    </PixelDialog>
   );
 };

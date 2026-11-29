@@ -25,6 +25,67 @@
   --px-panel: #0e1e46;
   --px-panel-alt: #143067;
   --px-unit: 4px;
+
+  /* Layering. The single source of truth — never hand-write a z-index. */
+  --z-map: 0;
+  --z-map-overlay: 10;
+  --z-map-controls: 20;
+  --z-floating: 30;
+  --z-header: 40;
+  --z-popover: 50;
+  --z-notification: 60;
+  --z-drawer: 70;
+  --z-modal: 80;
+  --z-critical: 90;
+  --z-crt: 100;
+
+  /* Minimum comfortable touch target. */
+  --tap: 44px;
+  --tap-lg: 48px;
+}
+
+/* Layer utilities, so stacking is declared by name rather than by number. */
+.z-map { z-index: var(--z-map); }
+.z-map-overlay { z-index: var(--z-map-overlay); }
+.z-map-controls { z-index: var(--z-map-controls); }
+.z-floating { z-index: var(--z-floating); }
+.z-header { z-index: var(--z-header); }
+.z-popover { z-index: var(--z-popover); }
+.z-notification { z-index: var(--z-notification); }
+.z-drawer { z-index: var(--z-drawer); }
+.z-modal { z-index: var(--z-modal); }
+.z-critical { z-index: var(--z-critical); }
+
+/* Guarantees a comfortable hit area without inflating the visible art. */
+.px-tap {
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
+.px-tap-lg {
+  min-width: var(--tap-lg);
+  min-height: var(--tap-lg);
+}
+
+/* Respects the browser chrome and the iOS home indicator. */
+.px-safe-b {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.px-safe-x {
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}
+
+/* Dynamic viewport height, falling back for browsers without dvh. */
+.px-screen-h {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.px-sheet-max-h {
+  max-height: 90vh;
+  max-height: min(90dvh, 100dvh - 2rem);
 }
 
 html,
@@ -113,6 +174,8 @@ svg.pixel-art {
   text-transform: uppercase;
   line-height: 1;
   padding: 8px 10px;
+  /* Every button clears the touch minimum regardless of how small its art is. */
+  min-height: var(--tap);
   box-shadow:
     inset -4px -4px 0 0 rgba(0, 0, 0, 0.32),
     inset 4px 4px 0 0 rgba(255, 255, 255, 0.38),
@@ -207,7 +270,7 @@ svg.pixel-art {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 9999;
+  z-index: var(--z-crt);
   background:
     linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
     linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
@@ -233,6 +296,17 @@ svg.pixel-art {
   inset: 0;
   border: 3px solid currentColor;
   animation: pixelRing 1.6s steps(6, end) infinite;
+}
+
+/* Radar sweep. Stepped rather than smooth so it reads as pixel art rather
+   than a polished vector animation. */
+.px-radar-sweep {
+  animation: pixelRadarSweep 4s steps(24, end) infinite;
+}
+
+@keyframes pixelRadarSweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes pixelPop {
@@ -319,7 +393,8 @@ svg.pixel-art {
   .animate-target-pulse,
   .animate-pixel-blink,
   .px-marker-ring,
-  .px-marker-new {
+  .px-marker-new,
+  .px-radar-sweep {
     animation: none !important;
   }
 }

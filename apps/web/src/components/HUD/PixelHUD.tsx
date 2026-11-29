@@ -12,6 +12,8 @@ export const PixelHUD: React.FC = () => {
     soundEnabled,
     toggleSound,
     setAboutOpen,
+    legendOpen,
+    setLegendOpen,
     isLoading,
     loadError,
   } = useTrackerStore();
@@ -27,11 +29,11 @@ export const PixelHUD: React.FC = () => {
       style={{ background: PIXEL.navy, boxShadow: `inset 0 -4px 0 0 ${PIXEL.ink}` }}
     >
       {/* Brand */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 flex-shrink">
         <PixelEmblem size={30} title="SpideyTracker emblem" />
         <div className="min-w-0">
           <h1
-            className="font-pixel text-[10px] sm:text-xs leading-none whitespace-nowrap"
+            className="font-pixel text-[9px] sm:text-xs leading-none truncate"
             style={{ color: PIXEL.ice }}
           >
             SPIDEY<span style={{ color: PIXEL.orange }}>TRACKER</span>
@@ -45,10 +47,11 @@ export const PixelHUD: React.FC = () => {
         </div>
       </div>
 
-      {/* Centre readout */}
-      <div className="flex items-center gap-2">
-        <PixelMeter value={density} className="hidden sm:inline-flex" />
-        <PixelLcd>
+      {/* Centre readout. The counter drops on the narrowest phones so the
+          wordmark and the utility keys both stay intact. */}
+      <div className="flex items-center gap-2 flex-shrink-0">
+        <PixelMeter value={density} className="hidden lg:inline-flex" />
+        <PixelLcd className="hidden min-[420px]:inline-block">
           {String(activeCount).padStart(3, '0')}
           <span className="hidden sm:inline"> ACTIVE</span>
         </PixelLcd>
@@ -60,7 +63,16 @@ export const PixelHUD: React.FC = () => {
       </div>
 
       {/* Utility keys */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <PixelKey
+          tone="cyan"
+          active={legendOpen}
+          onClick={() => setLegendOpen(true)}
+          aria-label="What the markers mean"
+          title="What the markers mean"
+        >
+          KEY
+        </PixelKey>
         <PixelKey
           onClick={toggleSound}
           aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}

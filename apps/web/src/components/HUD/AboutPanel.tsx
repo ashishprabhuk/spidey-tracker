@@ -9,7 +9,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({
   children,
 }) => (
   <section className="px-well p-2.5">
-    <h3 className="font-pixel text-[8px] uppercase mb-2" style={{ color: PIXEL.cyan }}>
+    <h3 className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.cyan }}>
       {title}
     </h3>
     <div className="font-mono text-[11px] leading-relaxed space-y-1.5" style={{ color: PIXEL.cream }}>
@@ -95,6 +95,7 @@ export const AboutPanel: React.FC = () => {
             <li>• <strong style={{ color: PIXEL.mint }}>Location is optional</strong> — the map works without permission</li>
             <li>• <strong style={{ color: PIXEL.mint }}>No background tracking</strong> — your position is never followed or kept as history</li>
             <li>• <strong style={{ color: PIXEL.mint }}>Only the point you pick</strong> is published, never your live position</li>
+            <li>• <strong style={{ color: PIXEL.mint }}>The radar is drawn on your device</strong> — your position is not sent anywhere to build it</li>
           </ul>
         </Section>
 
@@ -113,7 +114,7 @@ export const AboutPanel: React.FC = () => {
           className="p-2.5"
           style={{ background: '#3A1512', boxShadow: `0 0 0 3px ${PIXEL.ink}` }}
         >
-          <h3 className="font-pixel text-[8px] uppercase mb-2" style={{ color: PIXEL.orange }}>
+          <h3 className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.orange }}>
             Important
           </h3>
           <ul className="font-mono text-[11px] leading-relaxed space-y-1.5" style={{ color: PIXEL.coral }}>

@@ -6,6 +6,7 @@ import {
   glyphOnlyCells,
   markerSpriteCells,
 } from '../../lib/pixelArt';
+import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 
 /* ---------------------------------------------------------------------------
    Sprites
@@ -31,7 +32,7 @@ export const PixelMarker: React.FC<
   SpriteProps & { categoryId: string; body: string; highlight: string; selected?: boolean }
 > = ({ categoryId, body, highlight, selected, size = 28, className, title }) => (
   <svg
-    className={`pixel-art ${className ?? ''}`}
+    className={`pixel-art flex-shrink-0 ${className ?? ''}`}
     width={size}
     height={size}
     viewBox={`0 0 ${SPRITE_SIZE} ${SPRITE_SIZE}`}
@@ -53,7 +54,7 @@ export const PixelGlyph: React.FC<SpriteProps & { categoryId: string; color?: st
   title,
 }) => (
   <svg
-    className={`pixel-art ${className ?? ''}`}
+    className={`pixel-art flex-shrink-0 ${className ?? ''}`}
     width={size}
     height={size}
     viewBox={`0 0 ${SPRITE_SIZE} ${SPRITE_SIZE}`}
@@ -69,12 +70,85 @@ export const PixelGlyph: React.FC<SpriteProps & { categoryId: string; color?: st
 
 export const PixelEmblem: React.FC<SpriteProps> = ({ size = 28, className, title }) => (
   <span
-    className={`inline-block leading-none ${className ?? ''}`}
+    className={`inline-block leading-none flex-shrink-0 ${className ?? ''}`}
     role={title ? 'img' : undefined}
     aria-label={title}
     aria-hidden={title ? undefined : true}
     dangerouslySetInnerHTML={{ __html: emblemSvg(size) }}
   />
+);
+
+/* ---------------------------------------------------------------------------
+   Buttons
+   --------------------------------------------------------------------------- */
+
+type ButtonTone = 'cyan' | 'green' | 'orange' | 'red' | 'cream' | 'ghost';
+
+export interface PixelButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  tone?: ButtonTone;
+  size?: 'sm' | 'md';
+  block?: boolean;
+}
+
+function toneClass(tone: ButtonTone): string {
+  return tone === 'ghost' ? 'px-btn-ghost' : `px-btn-${tone}`;
+}
+
+export const PixelButton: React.FC<PixelButtonProps> = ({
+  tone = 'cyan',
+  size = 'md',
+  block,
+  className = '',
+  children,
+  ...rest
+}) => (
+  <button
+    type="button"
+    {...rest}
+    className={`px-btn ${toneClass(tone)} font-pixel leading-tight ${
+      size === 'sm' ? 'text-[9px] px-2.5' : 'text-[10px] px-3'
+    } ${block ? 'w-full' : ''} ${className}`}
+  >
+    {children}
+  </button>
+);
+
+/**
+ * Square console key. The visible sprite stays small, but the hit area always
+ * clears the touch minimum.
+ */
+export const PixelKey: React.FC<
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: ButtonTone; active?: boolean }
+> = ({ tone = 'ghost', active, className = '', children, ...rest }) => (
+  <button
+    type="button"
+    {...rest}
+    className={`px-btn px-tap ${
+      active ? 'px-btn-cream' : toneClass(tone)
+    } font-pixel text-[11px] p-0 ${className}`}
+  >
+    {children}
+  </button>
+);
+
+/**
+ * Dedicated dismiss control. Used for every close/back affordance so they are
+ * consistently sized, labelled and reachable.
+ */
+export const PixelCloseButton: React.FC<{
+  onClick: () => void;
+  label?: string;
+  className?: string;
+}> = ({ onClick, label = 'Close', className = '' }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    title={label}
+    className={`px-btn px-tap px-btn-red font-pixel text-[13px] p-0 flex-shrink-0 ${className}`}
+  >
+    <span aria-hidden="true">X</span>
+  </button>
 );
 
 /* ---------------------------------------------------------------------------
@@ -91,71 +165,33 @@ export const PixelPanel: React.FC<{
   </div>
 );
 
+/**
+ * Sticky panel header. Stays pinned while the body scrolls so the close
+ * control never leaves the viewport.
+ */
 export const PixelPanelHeader: React.FC<{
   title: string;
+  onClose?: () => void;
+  closeLabel?: string;
   right?: React.ReactNode;
   accent?: string;
-}> = ({ title, right, accent = PIXEL.cyan }) => (
+  id?: string;
+}> = ({ title, onClose, closeLabel, right, accent = PIXEL.cyan, id }) => (
   <div
-    className="flex items-center justify-between px-3 py-2"
+    className="sticky top-0 z-popover flex items-center justify-between gap-2 px-2 py-2"
     style={{ backgroundColor: accent, color: PIXEL.ink }}
   >
-    <h2 className="font-pixel text-[9px] uppercase tracking-wider">{title}</h2>
-    {right}
-  </div>
-);
-
-/* ---------------------------------------------------------------------------
-   Buttons
-   --------------------------------------------------------------------------- */
-
-type ButtonTone = 'cyan' | 'green' | 'orange' | 'red' | 'cream' | 'ghost';
-
-export interface PixelButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  tone?: ButtonTone;
-  size?: 'sm' | 'md';
-  block?: boolean;
-}
-
-export const PixelButton: React.FC<PixelButtonProps> = ({
-  tone = 'cyan',
-  size = 'md',
-  block,
-  className = '',
-  children,
-  ...rest
-}) => {
-  const toneClass = tone === 'ghost' ? 'px-btn-ghost' : `px-btn-${tone}`;
-  const sizeClass =
-    size === 'sm' ? 'text-[8px] px-2 py-1.5' : 'text-[9px] px-3 py-2';
-
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`px-btn ${toneClass} ${sizeClass} font-pixel ${
-        block ? 'w-full' : ''
-      } ${className}`}
+    <h2
+      id={id}
+      className="font-pixel text-[10px] uppercase tracking-wide leading-snug min-w-0 break-words"
     >
-      {children}
-    </button>
-  );
-};
-
-/** Compact square key used in the left-hand control strip. */
-export const PixelKey: React.FC<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: ButtonTone; active?: boolean }
-> = ({ tone = 'ghost', active, className = '', children, ...rest }) => (
-  <button
-    type="button"
-    {...rest}
-    className={`px-btn ${
-      active ? 'px-btn-cream' : tone === 'ghost' ? 'px-btn-ghost' : `px-btn-${tone}`
-    } font-pixel text-[9px] w-9 h-9 p-0 ${className}`}
-  >
-    {children}
-  </button>
+      {title}
+    </h2>
+    <div className="flex items-center gap-1.5 flex-shrink-0">
+      {right}
+      {onClose && <PixelCloseButton onClick={onClose} label={closeLabel} />}
+    </div>
+  </div>
 );
 
 /* ---------------------------------------------------------------------------
@@ -169,7 +205,7 @@ export const PixelBadge: React.FC<{
   className?: string;
 }> = ({ children, color = PIXEL.cyan, textColor = PIXEL.ink, className = '' }) => (
   <span
-    className={`px-chip font-pixel text-[8px] uppercase ${className}`}
+    className={`px-chip font-pixel text-[9px] uppercase leading-tight ${className}`}
     style={{ backgroundColor: color, color: textColor }}
   >
     {children}
@@ -180,7 +216,7 @@ export const PixelLcd: React.FC<{ children: React.ReactNode; className?: string 
   children,
   className = '',
 }) => (
-  <span className={`px-lcd font-pixel text-[9px] inline-block ${className}`}>{children}</span>
+  <span className={`px-lcd font-pixel text-[10px] inline-block ${className}`}>{children}</span>
 );
 
 export const PixelStatusIndicator: React.FC<{
@@ -188,9 +224,9 @@ export const PixelStatusIndicator: React.FC<{
   online?: boolean;
   className?: string;
 }> = ({ label, online = true, className = '' }) => (
-  <span className={`flex items-center gap-1.5 font-pixel text-[8px] ${className}`}>
+  <span className={`flex items-center gap-1.5 font-pixel text-[9px] ${className}`}>
     <span
-      className={`w-2 h-2 ${online ? 'animate-pixel-blink' : ''}`}
+      className={`w-2 h-2 flex-shrink-0 ${online ? 'animate-pixel-blink' : ''}`}
       style={{
         backgroundColor: online ? PIXEL.green : PIXEL.red,
         boxShadow: `0 0 0 2px ${PIXEL.ink}`,
@@ -200,7 +236,6 @@ export const PixelStatusIndicator: React.FC<{
   </span>
 );
 
-/** Segmented battery-style meter from the reference console. */
 export const PixelMeter: React.FC<{
   value: number;
   segments?: number;
@@ -212,11 +247,12 @@ export const PixelMeter: React.FC<{
     <span
       className={`inline-flex items-center gap-[2px] p-[3px] ${className}`}
       style={{ backgroundColor: PIXEL.void, boxShadow: `0 0 0 2px ${PIXEL.ink}` }}
+      aria-hidden="true"
     >
       {Array.from({ length: segments }).map((_, i) => (
         <span
           key={i}
-          className="w-[3px] h-[9px]"
+          className="w-[3px] h-[10px]"
           style={{ backgroundColor: i < filled ? color : '#1d3566' }}
         />
       ))}
@@ -234,26 +270,29 @@ export const PixelNotification: React.FC<{
   onDismiss?: () => void;
   className?: string;
 }> = ({ children, tone = 'orange', onDismiss, className = '' }) => {
-  const bg = { orange: PIXEL.orange, red: PIXEL.red, green: PIXEL.green, cyan: PIXEL.cyan }[
-    tone
-  ];
+  const bg = { orange: PIXEL.orange, red: PIXEL.red, green: PIXEL.green, cyan: PIXEL.cyan }[tone];
 
   return (
     <div
       role="status"
-      className={`animate-pixel-drop flex items-center gap-2 px-3 py-2 font-pixel text-[8px] uppercase leading-relaxed ${className}`}
+      aria-live="polite"
+      // The banner must never swallow map clicks — placement mode depends on
+      // tapping the map underneath it. Only the dismiss control is hit-testable.
+      className={`animate-pixel-drop flex items-center gap-2 pl-3 pr-1.5 py-1.5 pointer-events-none ${className}`}
       style={{ backgroundColor: bg, color: PIXEL.ink, boxShadow: `0 0 0 4px ${PIXEL.ink}` }}
     >
-      <span className="flex-1">{children}</span>
+      <span className="flex-1 font-pixel text-[9px] uppercase leading-relaxed break-words min-w-0">
+        {children}
+      </span>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss"
-          className="font-pixel text-[9px] px-1 leading-none"
+          aria-label="Dismiss notification"
+          className="px-tap pointer-events-auto flex items-center justify-center font-pixel text-[12px] flex-shrink-0"
           style={{ color: PIXEL.ink }}
         >
-          X
+          <span aria-hidden="true">X</span>
         </button>
       )}
     </div>
@@ -261,54 +300,72 @@ export const PixelNotification: React.FC<{
 };
 
 /* ---------------------------------------------------------------------------
-   Bottom sheet (mobile report details)
+   Dialog
    --------------------------------------------------------------------------- */
 
-export const PixelBottomSheet: React.FC<{
+/**
+ * One modal primitive for every dialog in the app: full-width sheet on small
+ * screens, centred panel above `sm`. Header is sticky, height is capped to the
+ * dynamic viewport, and focus/Escape behaviour comes from useDialogBehavior.
+ */
+export const PixelDialog: React.FC<{
   open: boolean;
   onClose: () => void;
   title: string;
+  accent?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, children }) => {
+  footer?: React.ReactNode;
+}> = ({ open, onClose, title, accent = PIXEL.cyan, children, footer }) => {
+  const containerRef = useDialogBehavior(open, onClose);
+  const titleId = React.useId();
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center md:justify-center">
-      <button
-        type="button"
-        aria-label="Close"
+    <div className="fixed inset-0 z-modal flex items-end sm:items-center sm:justify-center sm:p-4">
+      <div
+        aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-[#050B1B]/80"
+        className="absolute inset-0"
+        style={{ background: 'rgba(5,11,27,0.85)' }}
       />
-      <div className="relative w-full md:max-w-lg animate-pixel-slide">
-        <div className="px-panel-solid max-h-[85vh] overflow-y-auto">
-          <PixelPanelHeader
-            title={title}
-            right={
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="font-pixel text-[10px] leading-none px-1"
-                style={{ color: PIXEL.ink }}
-              >
-                X
-              </button>
-            }
-          />
-          <div className="p-3">{children}</div>
+
+      <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative w-full sm:max-w-lg animate-pixel-slide outline-none"
+      >
+        <div className="px-panel-solid flex flex-col px-sheet-max-h">
+          <PixelPanelHeader id={titleId} title={title} accent={accent} onClose={onClose} />
+
+          <div className="flex-1 overflow-y-auto overscroll-contain p-3">{children}</div>
+
+          {footer && (
+            <div
+              className="flex-shrink-0 p-2 px-safe-b"
+              style={{ background: '#143067', boxShadow: `inset 0 4px 0 0 ${PIXEL.ink}` }}
+            >
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
+/** Kept as an alias so existing call sites stay valid. */
+export const PixelBottomSheet = PixelDialog;
+
 /* ---------------------------------------------------------------------------
    Loading
    --------------------------------------------------------------------------- */
 
 export const PixelLoader: React.FC<{ label?: string }> = ({ label = 'Loading' }) => (
-  <div className="flex flex-col items-center gap-2 py-6">
+  <div className="flex flex-col items-center gap-2 py-6" role="status" aria-live="polite">
     <div className="flex gap-1" aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <span
@@ -322,7 +379,7 @@ export const PixelLoader: React.FC<{ label?: string }> = ({ label = 'Loading' })
         />
       ))}
     </div>
-    <span className="font-pixel text-[8px] uppercase" style={{ color: PIXEL.ice }}>
+    <span className="font-pixel text-[9px] uppercase" style={{ color: PIXEL.ice }}>
       {label}
     </span>
   </div>

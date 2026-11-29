@@ -66,7 +66,7 @@ export const MyReportsPanel: React.FC = () => {
                   />
                   <div className="flex-1 min-w-0">
                     <div
-                      className="font-pixel text-[8px] uppercase truncate"
+                      className="font-pixel text-[9px] uppercase truncate"
                       style={{ color: state.body }}
                     >
                       {category.label}

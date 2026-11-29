@@ -39,21 +39,16 @@ export const ReportListPanel: React.FC = () => {
 
   return (
     <div className="w-full h-full overflow-y-auto" style={{ background: PIXEL.void }}>
-      <div className="sticky top-0 z-10">
-        <PixelPanelHeader
-          title={`Nearby · ${sorted.length}`}
-          right={
-            <button
-              type="button"
-              onClick={() => setViewMode('MAP')}
-              className="font-pixel text-[7px] uppercase underline"
-              style={{ color: PIXEL.ink }}
-            >
-              Back to map
-            </button>
-          }
-        />
-      </div>
+      <PixelPanelHeader
+        title={`Nearby · ${sorted.length}`}
+        onClose={() => setViewMode('MAP')}
+        closeLabel="Back to the map"
+        right={
+          <PixelButton tone="ghost" size="sm" onClick={() => setViewMode('MAP')}>
+            ◀ MAP
+          </PixelButton>
+        }
+      />
 
       {loadError && (
         <p
@@ -112,7 +107,7 @@ export const ReportListPanel: React.FC = () => {
 
                   <span className="flex-1 min-w-0">
                     <span
-                      className="block font-pixel text-[8px] uppercase truncate"
+                      className="block font-pixel text-[9px] uppercase truncate"
                       style={{ color: state.body }}
                     >
                       {category.label}
@@ -134,7 +129,7 @@ export const ReportListPanel: React.FC = () => {
                   </span>
 
                   <span
-                    className="font-pixel text-[7px] uppercase flex-shrink-0 text-right max-w-[5.5rem]"
+                    className="font-pixel text-[9px] uppercase flex-shrink-0 text-right max-w-[5.5rem]"
                     style={{ color: soon ? PIXEL.orange : PIXEL.mint }}
                   >
                     {formatRemaining(report.expiresAt).replace('Active for another ', '')}

@@ -26,6 +26,15 @@ export function flyTo(coords: { lat: number; lng: number }, zoom = 14): void {
   instance?.flyTo({ center: [coords.lng, coords.lat], zoom, speed: 1.4, essential: true });
 }
 
+/**
+ * Repositions with no animation. Used for the very first placement, which
+ * happens behind the boot screen — animating a move the user cannot see only
+ * costs tiles.
+ */
+export function jumpTo(coords: { lat: number; lng: number }, zoom = 14): void {
+  instance?.jumpTo({ center: [coords.lng, coords.lat], zoom });
+}
+
 export function togglePitch(): void {
   if (!instance) return;
   const next = instance.getPitch() > 10 ? 0 : 50;

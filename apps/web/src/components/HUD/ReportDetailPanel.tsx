@@ -90,11 +90,11 @@ export const ReportDetailPanel: React.FC<{ embedded?: boolean }> = ({ embedded }
       {/* Lifetime */}
       <div className="px-well p-2 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-pixel text-[7px] uppercase" style={{ color: '#8BA9C4' }}>
+          <span className="font-pixel text-[9px] uppercase" style={{ color: '#8BA9C4' }}>
             {formatReportedAgo(report.createdAt)}
           </span>
           <span
-            className="font-pixel text-[7px] uppercase text-right"
+            className="font-pixel text-[9px] uppercase text-right"
             style={{
               color: isInactive ? PIXEL.coral : soon ? PIXEL.orange : PIXEL.mint,
             }}
@@ -125,7 +125,7 @@ export const ReportDetailPanel: React.FC<{ embedded?: boolean }> = ({ embedded }
       {/* Community */}
       {(canVote || confirmCount > 0 || flagCount > 0) && (
         <div className="px-well p-2 space-y-2">
-          <div className="flex items-center justify-between font-pixel text-[7px] uppercase">
+          <div className="flex items-center justify-between font-pixel text-[9px] uppercase">
             <span style={{ color: '#8BA9C4' }}>Community</span>
             <span style={{ color: PIXEL.ice }}>
               {confirmCount} yes / {flagCount} no
@@ -184,23 +184,14 @@ export const ReportDetailPanel: React.FC<{ embedded?: boolean }> = ({ embedded }
   if (embedded) return body;
 
   return (
-    <div className="px-panel-solid">
+    <div className="px-panel-solid flex flex-col max-h-[calc(100dvh-12rem)]">
       <PixelPanelHeader
-        title="Report"
+        title={category.label}
         accent={state.body}
-        right={
-          <button
-            type="button"
-            onClick={() => selectReport(null)}
-            aria-label="Close report"
-            className="font-pixel text-[10px] leading-none px-1"
-            style={{ color: PIXEL.ink }}
-          >
-            X
-          </button>
-        }
+        onClose={() => selectReport(null)}
+        closeLabel="Close report"
       />
-      <div className="p-3">{body}</div>
+      <div className="flex-1 overflow-y-auto overscroll-contain p-3">{body}</div>
     </div>
   );
 };

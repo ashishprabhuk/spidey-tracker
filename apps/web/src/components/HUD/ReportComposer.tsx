@@ -15,7 +15,7 @@ import { createReport } from '../../services/reports.api';
 import { PIXEL, markerSpriteSvg } from '../../lib/pixelArt';
 import { markerStyleForSeverity } from '../../lib/markerState';
 import { applyPixelMapTheme, MAP_STYLE_URL } from '../../lib/mapTheme';
-import { PixelButton, PixelGlyph, PixelMarker, PixelPanelHeader } from '../pixel';
+import { PixelButton, PixelDialog, PixelGlyph, PixelMarker } from '../pixel';
 
 let lastSubmitAt = 0;
 const MIN_SUBMIT_INTERVAL_MS = 10_000;
@@ -199,35 +199,44 @@ export const ReportComposer: React.FC = () => {
 
   const previewState = markerStyleForSeverity(severity);
 
+  const footer =
+    step === 'DETAILS' ? (
+      <div className="grid grid-cols-2 gap-1.5">
+        <PixelButton tone="ghost" size="sm" block onClick={close}>
+          CANCEL
+        </PixelButton>
+        <PixelButton tone="orange" size="sm" block onClick={goToReview}>
+          REVIEW
+        </PixelButton>
+      </div>
+    ) : (
+      <div className="grid grid-cols-2 gap-1.5">
+        <PixelButton
+          tone="ghost"
+          size="sm"
+          block
+          onClick={() => {
+            sound.playClick();
+            setStep('DETAILS');
+          }}
+        >
+          EDIT
+        </PixelButton>
+        <PixelButton tone="red" size="sm" block disabled={submitting} onClick={submit}>
+          {submitting ? 'PUBLISHING…' : 'PUBLISH'}
+        </PixelButton>
+      </div>
+    );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={close}
-        className="absolute inset-0"
-        style={{ background: 'rgba(5,11,27,0.85)' }}
-      />
-
-      <div className="relative w-full sm:max-w-lg animate-pixel-slide">
-        <div className="px-panel-solid max-h-[92vh] overflow-y-auto">
-          <PixelPanelHeader
-            title={step === 'DETAILS' ? 'New report · 1 of 2' : 'Review · 2 of 2'}
-            accent={PIXEL.orange}
-            right={
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className="font-pixel text-[10px] leading-none px-1"
-                style={{ color: PIXEL.ink }}
-              >
-                X
-              </button>
-            }
-          />
-
-          <div className="p-3 space-y-3">
+    <PixelDialog
+      open={composerOpen}
+      onClose={close}
+      title={step === 'DETAILS' ? 'New report · step 1 of 2' : 'Review · step 2 of 2'}
+      accent={PIXEL.orange}
+      footer={footer}
+    >
+      <div className="space-y-3">
             {error && (
               <p
                 className="font-mono text-[10px] leading-snug p-2"
@@ -241,7 +250,7 @@ export const ReportComposer: React.FC = () => {
               <>
                 {/* Category */}
                 <fieldset>
-                  <legend className="font-pixel text-[8px] uppercase mb-2" style={{ color: PIXEL.ice }}>
+                  <legend className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.ice }}>
                     What are you reporting?
                   </legend>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -256,7 +265,7 @@ export const ReportComposer: React.FC = () => {
                             setCategoryId(cat.id);
                           }}
                           aria-pressed={selected}
-                          className="px-btn font-pixel text-[7px] justify-start gap-2 px-2 py-2 text-left"
+                          className="px-btn font-pixel text-[9px] justify-start gap-2 px-2 py-2 text-left"
                           style={{
                             background: selected ? cat.color : '#143067',
                             color: selected ? PIXEL.ink : PIXEL.ice,
@@ -288,7 +297,7 @@ export const ReportComposer: React.FC = () => {
 
                 {/* Severity */}
                 <fieldset>
-                  <legend className="font-pixel text-[8px] uppercase mb-2" style={{ color: PIXEL.ice }}>
+                  <legend className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.ice }}>
                     How disruptive is it?
                   </legend>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -315,7 +324,7 @@ export const ReportComposer: React.FC = () => {
                   <div>
                     <label
                       htmlFor="report-details"
-                      className="block font-pixel text-[8px] uppercase mb-2"
+                      className="block font-pixel text-[9px] uppercase mb-2"
                       style={{ color: PIXEL.ice }}
                     >
                       Details (optional)
@@ -348,7 +357,7 @@ export const ReportComposer: React.FC = () => {
 
                 {/* Duration */}
                 <fieldset>
-                  <legend className="font-pixel text-[8px] uppercase mb-2" style={{ color: PIXEL.ice }}>
+                  <legend className="font-pixel text-[9px] uppercase mb-2" style={{ color: PIXEL.ice }}>
                     How long should it stay up?
                   </legend>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -375,7 +384,7 @@ export const ReportComposer: React.FC = () => {
                 {/* Location */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-pixel text-[8px] uppercase" style={{ color: PIXEL.ice }}>
+                    <span className="font-pixel text-[9px] uppercase" style={{ color: PIXEL.ice }}>
                       Where is it?
                     </span>
                     <PixelButton tone="cyan" size="sm" onClick={useMyLocation}>
@@ -390,7 +399,7 @@ export const ReportComposer: React.FC = () => {
                     <div ref={mapContainerRef} className="w-full h-full absolute inset-0" />
                     <div className="absolute inset-0 pointer-events-none px-map-grid opacity-60" />
                     <span
-                      className="absolute bottom-1 left-1 right-1 font-pixel text-[7px] uppercase text-center py-1"
+                      className="absolute bottom-1 left-1 right-1 font-pixel text-[9px] uppercase text-center py-1"
                       style={{ background: PIXEL.void, color: PIXEL.ice }}
                     >
                       Tap to adjust the exact spot
@@ -398,7 +407,7 @@ export const ReportComposer: React.FC = () => {
                   </div>
 
                   <div
-                    className="flex items-center justify-between px-2 py-1.5 font-pixel text-[7px]"
+                    className="flex items-center justify-between px-2 py-1.5 font-pixel text-[9px]"
                     style={{ background: PIXEL.void, color: PIXEL.mint }}
                   >
                     <span>LOCATION</span>
@@ -414,14 +423,6 @@ export const ReportComposer: React.FC = () => {
                   )}
                 </div>
 
-                <div className="flex gap-1.5 pt-1">
-                  <PixelButton tone="ghost" size="sm" block onClick={close}>
-                    CANCEL
-                  </PixelButton>
-                  <PixelButton tone="orange" size="sm" block onClick={goToReview}>
-                    REVIEW
-                  </PixelButton>
-                </div>
               </>
             ) : (
               <>
@@ -491,27 +492,9 @@ export const ReportComposer: React.FC = () => {
                   </p>
                 )}
 
-                <div className="flex gap-1.5 pt-1">
-                  <PixelButton
-                    tone="ghost"
-                    size="sm"
-                    block
-                    onClick={() => {
-                      sound.playClick();
-                      setStep('DETAILS');
-                    }}
-                  >
-                    EDIT
-                  </PixelButton>
-                  <PixelButton tone="red" size="sm" block disabled={submitting} onClick={submit}>
-                    {submitting ? 'PUBLISHING…' : 'PUBLISH'}
-                  </PixelButton>
-                </div>
               </>
             )}
-          </div>
-        </div>
       </div>
-    </div>
+    </PixelDialog>
   );
 };

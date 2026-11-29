@@ -192,7 +192,7 @@ function glyphFor(categoryId: string): Glyph {
   return GLYPHS[categoryId] ?? GLYPHS.OTHER;
 }
 
-interface Cell {
+export interface Cell {
   x: number;
   y: number;
   fill: string;
@@ -295,11 +295,12 @@ export function glyphOnlyCells(categoryId: string, fill: string): Cell[] {
  * The product emblem: a spider inside a rounded badge. Original artwork — it
  * deliberately avoids any masked-character likeness.
  */
+export function emblemCells(body = PIXEL.red, accent = PIXEL.coral): Cell[] {
+  return [...circleCells(body, accent, PIXEL.ink), ...glyphCells(SPIDER_GLYPH, PIXEL.ink)];
+}
+
 export function emblemSvg(size = 28, body = PIXEL.red, accent = PIXEL.coral): string {
-  const cells = [
-    ...circleCells(body, accent, PIXEL.ink),
-    ...glyphCells(SPIDER_GLYPH, PIXEL.ink),
-  ];
+  const cells = emblemCells(body, accent);
   return [
     `<svg class="pixel-art" xmlns="http://www.w3.org/2000/svg"`,
     ` width="${size}" height="${size}" viewBox="0 0 ${SPRITE_SIZE} ${SPRITE_SIZE}"`,

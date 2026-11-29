@@ -5,83 +5,32 @@ import { PixelButton, PixelKey } from '../pixel';
 import { flyTo, togglePitch, zoomIn, zoomOut } from '../../lib/mapController';
 
 /**
- * Vertical key strip down the left edge of the console, mirroring the
- * lettered keys in the reference device. Every key is a real control.
+ * Map-specific keys at the right edge. Kept to three so the rail still fits
+ * beside the search bar on a landscape phone; the tilt key drops out on very
+ * short viewports where even three will not fit.
  */
-export const SideStrip: React.FC = () => {
-  const {
-    viewMode,
-    setViewMode,
-    requestUserLocation,
-    locationState,
-    myReportsOpen,
-    setMyReportsOpen,
-    placingReport,
-    beginReportPlacement,
-  } = useTrackerStore();
-
-  const locate = async () => {
-    const pos = await requestUserLocation();
-    if (pos) flyTo(pos, 14);
-  };
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <PixelKey
-        tone="red"
-        active={placingReport}
-        onClick={beginReportPlacement}
-        aria-label="Report something"
-        title="Report something"
-      >
-        +
-      </PixelKey>
-      <PixelKey
-        active={viewMode === 'LIST'}
-        onClick={() => setViewMode(viewMode === 'LIST' ? 'MAP' : 'LIST')}
-        aria-label="Toggle nearby list"
-        title="Nearby reports"
-      >
-        L
-      </PixelKey>
-      <PixelKey
-        active={myReportsOpen}
-        onClick={() => setMyReportsOpen(true)}
-        aria-label="My reports"
-        title="My reports"
-      >
-        M
-      </PixelKey>
-      <PixelKey
-        active={locationState === 'granted'}
-        onClick={locate}
-        aria-label="Centre on my location"
-        title="Centre on my location"
-      >
-        ⌖
-      </PixelKey>
-    </div>
-  );
-};
-
-/** Zoom and tilt keys, stacked at the map's right edge. */
 export const PixelMapControls: React.FC = () => (
   <div className="flex flex-col gap-1.5">
-    <PixelKey onClick={zoomIn} aria-label="Zoom in" title="Zoom in">
+    <PixelKey className="flex-shrink-0" onClick={zoomIn} aria-label="Zoom in" title="Zoom in">
       +
     </PixelKey>
-    <PixelKey onClick={zoomOut} aria-label="Zoom out" title="Zoom out">
+    <PixelKey className="flex-shrink-0" onClick={zoomOut} aria-label="Zoom out" title="Zoom out">
       −
     </PixelKey>
-    <PixelKey onClick={togglePitch} aria-label="Toggle 3D tilt" title="Toggle 3D tilt">
+    <PixelKey
+      className="flex-shrink-0 [@media(max-height:560px)]:hidden"
+      onClick={togglePitch}
+      aria-label="Toggle 3D tilt"
+      title="Toggle 3D tilt"
+    >
       3D
     </PixelKey>
   </div>
 );
 
 /**
- * Bottom console panel. Labels are adapted from the reference layout to the
- * controls this product actually has.
+ * Bottom console panel — the single home for the app's primary actions.
+ * Labels are adapted from the reference layout to the real feature set.
  */
 export const ConsoleBar: React.FC = () => {
   const {
@@ -94,7 +43,7 @@ export const ConsoleBar: React.FC = () => {
     startScan,
     trackerState,
     setMyReportsOpen,
-    setAboutOpen,
+    requestUserLocation,
     userLocation,
     categoryFilter,
     searchQuery,
@@ -103,9 +52,14 @@ export const ConsoleBar: React.FC = () => {
   const isScanning = trackerState === 'SCANNING';
   const filtersActive = categoryFilter !== 'ALL' || searchQuery.trim().length > 0;
 
+  const centreOnMe = async () => {
+    const pos = await requestUserLocation();
+    flyTo(pos ?? userLocation, 14);
+  };
+
   return (
     <div
-      className="relative z-40 px-2 py-2"
+      className="relative z-header px-2 pt-2 px-safe-b flex-shrink-0"
       style={{ background: PIXEL.navy, boxShadow: `inset 0 4px 0 0 ${PIXEL.ink}` }}
     >
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 max-w-3xl mx-auto">
@@ -150,7 +104,7 @@ export const ConsoleBar: React.FC = () => {
           ARCHIVE
         </PixelButton>
 
-        <PixelButton tone="orange" size="sm" onClick={() => flyTo(userLocation, 14)}>
+        <PixelButton tone="orange" size="sm" onClick={centreOnMe}>
           CENTER
         </PixelButton>
 
@@ -159,14 +113,17 @@ export const ConsoleBar: React.FC = () => {
         </PixelButton>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setAboutOpen(true)}
-        className="block mx-auto mt-2 font-mono text-[9px] underline"
+      {/*
+        Plain text rather than a control: the safety note must stay visible at
+        every size, and a full-width tappable strip here would either be below
+        the touch minimum or eat into the map. "About" lives in the HUD.
+      */}
+      <p
+        className="mx-auto mt-2 max-w-3xl text-center font-mono text-[10px] leading-snug"
         style={{ color: '#8BA9C4' }}
       >
         Community reports, not verified. Call 112 in an emergency.
-      </button>
+      </p>
     </div>
   );
 };

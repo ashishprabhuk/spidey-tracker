@@ -80,6 +80,7 @@ interface TrackerStore {
   setAboutOpen: (open: boolean) => void;
   setComposerOpen: (open: boolean) => void;
   setMyReportsOpen: (open: boolean) => void;
+  setLegendOpen: (open: boolean) => void;
   setBooted: (booted: boolean) => void;
   setPlacingReport: (placing: boolean) => void;
   setPendingCoords: (coords: { lat: number; lng: number } | null) => void;
@@ -175,6 +176,7 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
     sound.playClick();
     set({ myReportsOpen });
   },
+  setLegendOpen: (legendOpen) => set({ legendOpen }),
   setBooted: (booted) => set({ booted }),
 
   setPlacingReport: (placingReport) => set({ placingReport }),

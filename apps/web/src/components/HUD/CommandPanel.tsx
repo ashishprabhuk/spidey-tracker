@@ -46,13 +46,13 @@ export const CommandPanel: React.FC = () => {
 
         <div className="grid grid-cols-2 gap-2">
           <div className="px-well p-2 text-center">
-            <div className="font-pixel text-[7px] uppercase mb-1.5" style={{ color: '#8BA9C4' }}>
+            <div className="font-pixel text-[9px] uppercase mb-1.5" style={{ color: '#8BA9C4' }}>
               Active
             </div>
             <PixelLcd>{String(visible.length).padStart(2, '0')}</PixelLcd>
           </div>
           <div className="px-well p-2 text-center">
-            <div className="font-pixel text-[7px] uppercase mb-1.5" style={{ color: '#8BA9C4' }}>
+            <div className="font-pixel text-[9px] uppercase mb-1.5" style={{ color: '#8BA9C4' }}>
               Yours
             </div>
             <PixelLcd>{String(mine).padStart(2, '0')}</PixelLcd>
@@ -85,7 +85,7 @@ export const CommandPanel: React.FC = () => {
                         {category.label}
                       </span>
                     </span>
-                    <span className="font-pixel text-[8px]" style={{ color: category.color }}>
+                    <span className="font-pixel text-[9px]" style={{ color: category.color }}>
                       {count}
                     </span>
                   </button>

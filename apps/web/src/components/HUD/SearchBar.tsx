@@ -105,7 +105,7 @@ export const SearchBar: React.FC = () => {
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && runSearch()}
           placeholder="SEARCH A CITY OR AREA"
-          className="w-full bg-transparent font-pixel text-[8px] outline-none px-2 py-2 placeholder:opacity-50"
+          className="w-full bg-transparent font-pixel text-[9px] outline-none px-2 py-2 placeholder:opacity-50"
           style={{ color: PIXEL.ice }}
         />
         {searchQuery && (
@@ -113,15 +113,16 @@ export const SearchBar: React.FC = () => {
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Clear search"
-            className="px-btn px-btn-ghost font-pixel text-[8px] px-2 py-1.5"
+            className="px-btn px-tap px-btn-ghost font-pixel text-[11px] p-0 flex-shrink-0"
           >
-            X
+            <span aria-hidden="true">X</span>
           </button>
         )}
         <button
           type="button"
           onClick={runSearch}
-          className="px-btn px-btn-orange font-pixel text-[8px] px-2.5 py-1.5"
+          aria-label="Go to this place"
+          className="px-btn px-tap px-btn-orange font-pixel text-[10px] p-0 flex-shrink-0"
         >
           GO
         </button>
@@ -133,7 +134,7 @@ export const SearchBar: React.FC = () => {
           type="button"
           onClick={() => setCategoryFilter('ALL')}
           aria-pressed={categoryFilter === 'ALL'}
-          className={`px-btn font-pixel text-[7px] px-2 py-1.5 whitespace-nowrap ${
+          className={`px-btn px-tap font-pixel text-[9px] px-3 whitespace-nowrap flex-shrink-0 ${
             categoryFilter === 'ALL' ? 'px-btn-cream' : 'px-btn-ghost'
           }`}
         >
@@ -149,7 +150,7 @@ export const SearchBar: React.FC = () => {
               onClick={() => setCategoryFilter(cat.id)}
               aria-pressed={selected}
               title={cat.label}
-              className="px-btn font-pixel text-[7px] px-2 py-1.5 whitespace-nowrap gap-1.5"
+              className="px-btn px-tap font-pixel text-[9px] px-3 whitespace-nowrap gap-1.5 flex-shrink-0"
               style={{
                 background: selected ? cat.color : '#143067',
                 color: selected ? PIXEL.ink : PIXEL.ice,

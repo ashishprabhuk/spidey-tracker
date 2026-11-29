@@ -1,85 +1,136 @@
-import React, { useEffect, useState } from 'react';
-import { Download, Smartphone, X } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { sound } from '../../lib/sound';
+import { PIXEL } from '../../lib/pixelArt';
+import { PixelButton, PixelCloseButton, PixelEmblem } from '../pixel';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const DISMISS_KEY = 'spidey.install.dismissed';
+
+/** Already running from the home screen, so there is nothing to install. */
+function isStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    // iOS Safari predates display-mode and exposes its own flag.
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+/** iOS has no beforeinstallprompt, so it needs the Share-sheet instructions. */
+function isIos(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    // iPadOS reports as a Mac, distinguishable by touch support.
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+/**
+ * Offers the home-screen install. Chrome and Edge hand us a deferred prompt we
+ * can replay; iOS gets written instructions instead, because Safari only
+ * installs through its own Share sheet.
+ */
 export const PwaInstallBanner: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showBanner, setShowBanner] = useState(false);
-  const [installed, setInstalled] = useState(false);
+  const [iosHint, setIosHint] = useState(false);
+  const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setShowBanner(true);
-    };
+    if (isStandalone()) return;
 
-    const handleAppInstalled = () => {
-      setInstalled(true);
-      setShowBanner(false);
+    let wasDismissed = false;
+    try {
+      wasDismissed = localStorage.getItem(DISMISS_KEY) === '1';
+    } catch {
+      // Private browsing can throw on storage access; treat it as not dismissed.
+    }
+    if (wasDismissed) return;
+
+    setDismissed(false);
+    // Safari never fires beforeinstallprompt, so surface the hint directly.
+    if (isIos()) setIosHint(true);
+
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setDismissed(true);
       setDeferredPrompt(null);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
-  const handleInstallClick = async () => {
+  const close = useCallback(() => {
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISS_KEY, '1');
+    } catch {
+      // Dismissal simply will not persist; the banner is still gone for now.
+    }
+  }, []);
+
+  const install = useCallback(async () => {
     sound.playClick();
-    if (!deferredPrompt) {
-      alert('To install SpideyTracker: tap Share in your browser and choose "Add to Home Screen".');
-      return;
-    }
+    if (!deferredPrompt) return;
 
-    deferredPrompt.prompt();
-    const choiceResult = await deferredPrompt.userChoice;
-    if (choiceResult.outcome === 'accepted') {
-      setShowBanner(false);
-      setInstalled(true);
-    }
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
     setDeferredPrompt(null);
-  };
+    if (outcome === 'accepted') close();
+  }, [deferredPrompt, close]);
 
-  if (!showBanner && !deferredPrompt) return null;
+  // Nothing to say unless the browser offered a prompt or this is iOS.
+  if (dismissed || (!deferredPrompt && !iosHint)) return null;
 
   return (
-    <div className="bg-[#102B40] border-y-2 border-[#8DEBFF] px-3 py-1.5 flex items-center justify-between z-40 text-xs font-mono shadow-[0_0_15px_rgba(141,235,255,0.3)]">
-      <div className="flex items-center space-x-2">
-        <Smartphone className="w-4 h-4 text-[#8DEBFF] animate-bounce" />
-        <div>
-          <span className="font-arcade text-[#8DEBFF] font-bold">INSTALL SPIDEYTRACKER</span>
-          <span className="text-[10px] text-[#8BA9B8] hidden sm:inline ml-2">
-            Add it to your home screen for quicker access
-          </span>
-        </div>
-      </div>
+    <div
+      className="relative z-header flex items-center gap-2 px-2 py-1.5 flex-shrink-0"
+      style={{ background: PIXEL.navy, boxShadow: `inset 0 -4px 0 0 ${PIXEL.ink}` }}
+      role="region"
+      aria-label="Install SpideyTracker"
+    >
+      <PixelEmblem size={24} className="hidden min-[380px]:inline-block" />
 
-      <div className="flex items-center space-x-2">
-        <button
-          onClick={handleInstallClick}
-          className="px-3 py-1 bg-[#EF4B45] hover:bg-[#FF625A] text-white font-arcade font-bold text-[11px] uppercase border border-white flex items-center space-x-1.5 shadow-md active:scale-95 transition-all"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>INSTALL APP</span>
-        </button>
+      <p
+        className="font-mono text-[10px] leading-snug min-w-0 flex-1"
+        style={{ color: PIXEL.cream }}
+      >
+        {deferredPrompt ? (
+          <>
+            <span className="font-pixel text-[9px] uppercase" style={{ color: PIXEL.ice }}>
+              Install
+            </span>{' '}
+            for a full-screen map and faster starts.
+          </>
+        ) : (
+          <>
+            <span className="font-pixel text-[9px] uppercase" style={{ color: PIXEL.ice }}>
+              Add to home screen
+            </span>{' '}
+            — tap Share, then “Add to Home Screen”.
+          </>
+        )}
+      </p>
 
-        <button
-          onClick={() => setShowBanner(false)}
-          className="p-1 hover:bg-[#07111F] text-[#8BA9B8] hover:text-white"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      {deferredPrompt && (
+        <PixelButton tone="orange" size="sm" onClick={install} className="flex-shrink-0">
+          INSTALL
+        </PixelButton>
+      )}
+
+      <PixelCloseButton onClick={close} label="Dismiss install prompt" className="flex-shrink-0" />
     </div>
   );
 };
